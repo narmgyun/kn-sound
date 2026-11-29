@@ -39,6 +39,29 @@
   ]
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "MusicEvent",
+  "name": "서울재즈빅밴드 × 김일진(허쉬) 야누스 특별 공연",
+  "description": "서울재즈빅밴드 오리지널과 스페셜 게스트 김일진(허쉬)의 음악",
+  "startDate": "2026-12-18T20:00:00+09:00",
+  "eventStatus": "https://schema.org/EventScheduled",
+  "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+  "image": "https://knsoundmusic.com/assets/janus-20261218-poster.jpg",
+  "location": {
+    "@type": "MusicVenue",
+    "name": "재즈클럽 야누스 (Jazz Club JANUS)",
+    "address": { "@type": "PostalAddress", "streetAddress": "세종대로21길 53, 2층",
+                 "addressLocality": "중구", "addressRegion": "서울", "addressCountry": "KR" }
+  },
+  "performer": [
+    { "@type": "MusicGroup", "name": "서울재즈빅밴드 (Seoul Jazz Big Band)" },
+    { "@type": "Person", "name": "김일진 (허쉬)" }
+  ],
+  "organizer": { "@type": "Organization", "name": "KN Sound", "url": "https://knsoundmusic.com/" }
+}
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -52,6 +75,7 @@
     <nav class="nav" id="primaryNav" aria-label="주요 메뉴">
       <a href="#about">레이블</a>
       <a href="#artists">아티스트</a>
+      <a href="#concert">공연</a>
       <a href="#projects">프로젝트</a>
       <a href="#works">작업</a>
       <a href="#contact">문의</a>
@@ -268,31 +292,81 @@
     </div>
   </section>
 
-  <!-- ── Coming soon ──────────────────────────────────────── -->
+  <!-- ── Upcoming ─────────────────────────────────────────── -->
   <section class="section section--ink" id="projects">
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow eyebrow--light reveal">04 &mdash; Upcoming</p>
-        <h2 class="section-title section-title--light reveal">새로운 프로젝트</h2>
-        <p class="section-sub reveal">이제 막 자리를 잡아 가는 세 팀입니다. 준비되는 대로 이곳에 소식을 올립니다.</p>
+        <h2 class="section-title section-title--light reveal">다가오는 무대</h2>
+        <p class="section-sub reveal">2026년 12월, 서울재즈빅밴드가 재즈클럽 야누스에서 스페셜 게스트와 함께 무대에 섭니다.</p>
       </div>
 
-      <div class="coming-grid">
-        <article class="coming-card reveal">
-          <span class="coming-badge">Coming soon</span>
-          <h3>KN Octet</h3>
-          <p>여덟 명의 연주로 빅밴드의 색을 압축한 편성.</p>
-        </article>
-        <article class="coming-card reveal">
-          <span class="coming-badge">Coming soon</span>
-          <h3>KN Brass Band</h3>
-          <p>브라스가 중심이 되는 무대를 위한 팀.</p>
-        </article>
-        <article class="coming-card reveal">
-          <span class="coming-badge">Coming soon</span>
-          <h3>Cutton Club</h3>
-          <p>이름을 걸고 준비 중인 새 프로젝트.</p>
-        </article>
+      <article class="concert reveal" id="concert">
+        <figure class="concert-poster">
+          <img src="assets/janus-20261218-poster.jpg" alt="서울재즈빅밴드 × 김일진(허쉬) 야누스 특별 공연 포스터 — 2026년 12월 18일(금) 저녁 8시, 재즈클럽 야누스" width="1080" height="1350" loading="lazy" decoding="async">
+        </figure>
+
+        <div class="concert-body">
+          <p class="concert-kicker">2026 Winter Special Concert</p>
+          <h3 class="concert-title">서울재즈빅밴드 &times; 김일진(허쉬)<br>야누스 특별 공연</h3>
+          <p class="concert-lead">서울재즈빅밴드 오리지널과 스페셜 게스트 김일진(허쉬)의 음악.</p>
+
+          <dl class="concert-facts">
+            <div>
+              <dt>일시</dt>
+              <dd>2026년 12월 18일(금) 20:00</dd>
+            </div>
+            <div>
+              <dt>장소</dt>
+              <dd>재즈클럽 야누스 (Jazz Club JANUS)<br>서울 중구 세종대로21길 53, 2층</dd>
+            </div>
+            <div>
+              <dt>예약 &middot; 문의</dt>
+              <dd><a href="tel:+821034433934">010-3443-3934</a></dd>
+            </div>
+          </dl>
+
+          <p class="concert-lineup-title">Musicians &middot; 18-Piece Big Band</p>
+          <dl class="concert-lineup">
+            <div><dt>지휘</dt><dd>김남균</dd></div>
+            <div><dt>색소폰</dt><dd>김성일 &middot; 이종우 &middot; 장서준 &middot; 서보경 &middot; 박성영</dd></div>
+            <div><dt>트럼펫</dt><dd>김지훈 &middot; 심정음 &middot; 김한빛 &middot; 김예중</dd></div>
+            <div><dt>트롬본</dt><dd>권나실 &middot; 함진수 &middot; 박병채</dd></div>
+            <div><dt>호른</dt><dd>유주영</dd></div>
+            <div><dt>피아노</dt><dd>양예본</dd></div>
+            <div><dt>기타</dt><dd>이태영</dd></div>
+            <div><dt>드럼</dt><dd>최동경</dd></div>
+            <div><dt>베이스</dt><dd>박상국</dd></div>
+            <div><dt>Special Guest</dt><dd>김일진(허쉬)</dd></div>
+          </dl>
+
+          <div class="concert-actions">
+            <a class="btn btn--brass" href="tel:+821034433934">예약 &middot; 문의 010-3443-3934</a>
+          </div>
+        </div>
+      </article>
+
+      <div class="coming-block">
+        <h3 class="coming-title reveal">새로운 프로젝트</h3>
+        <p class="section-sub reveal">이제 막 자리를 잡아 가는 세 팀입니다. 준비되는 대로 이곳에 소식을 올립니다.</p>
+
+        <div class="coming-grid">
+          <article class="coming-card reveal">
+            <span class="coming-badge">Coming soon</span>
+            <h3>KN Octet</h3>
+            <p>여덟 명의 연주로 빅밴드의 색을 압축한 편성.</p>
+          </article>
+          <article class="coming-card reveal">
+            <span class="coming-badge">Coming soon</span>
+            <h3>KN Brass Band</h3>
+            <p>브라스가 중심이 되는 무대를 위한 팀.</p>
+          </article>
+          <article class="coming-card reveal">
+            <span class="coming-badge">Coming soon</span>
+            <h3>Cutton Club</h3>
+            <p>이름을 걸고 준비 중인 새 프로젝트.</p>
+          </article>
+        </div>
       </div>
     </div>
   </section>

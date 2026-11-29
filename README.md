@@ -20,6 +20,7 @@ kn-sound-web/
   assets/
     hero-stage.jpg  히어로 배경 (AI 생성 이미지, 편집 자유)
     brass-detail.jpg 소개 섹션 이미지
+    janus-20261218-poster.jpg  2026.12.18 야누스 특별 공연 포스터 (원본 1440×1800 → 1080×1350 최적화)
     favicon.svg
 ```
 
@@ -63,7 +64,8 @@ python3 -m http.server 8000 --directory kn-sound-web
 - `index.html`: `<link rel="canonical">`, `og:url`, `og:image`, JSON-LD의 `url`/`logo`,
   Contact 섹션의 Website 값, 푸터의 `knsoundmusic.com`.
 - 새 팀이나 음반을 추가할 때: `#artists`의 `article.artist` 한 블록과 `#works`의 `article.work`를 복사해 수정.
-- Coming Soon 카드 3개(`#projects`)는 실제 프로젝트가 열리면 소개 카드로 교체.
+- 공연 소식: `#projects` 첫 블록 `article.concert`(id `concert`)가 다가오는 공연 카드입니다. 포스터·일시·장소·예약처·연주진을 이 블록에서 바꾸고, 지난 공연이 되면 이 블록을 지우거나 다음 공연으로 교체합니다. `<head>`의 `MusicEvent` JSON-LD도 같은 날짜·장소로 맞춰 주세요.
+- Coming Soon 카드 3개(`#projects`의 `.coming-grid`)는 실제 프로젝트가 열리면 소개 카드로 교체.
 
 ## 이미지 교체
 

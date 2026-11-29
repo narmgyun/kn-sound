@@ -436,7 +436,110 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
 .artist-links a:hover{ color:var(--brass-deep); border-bottom-color:var(--brass); }
 .artist-links span{ font-size:.72em; opacity:.7; }
 
+/* ---------- Concert ----------------------------------------------------- */
+
+.concert{
+  display:grid;
+  grid-template-columns:.82fr 1.18fr;
+  gap:clamp(28px,5vw,64px);
+  align-items:start;
+  padding-top:clamp(28px,4vw,44px);
+  border-top:1px solid var(--ink-line);
+}
+
+.concert-poster{ margin:0; }
+.concert-poster img{
+  width:100%; height:auto;
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 40px 70px -40px rgba(0,0,0,.95);
+}
+
+.concert-kicker{
+  margin:0 0 18px;
+  font-size:.68rem; font-weight:600; letter-spacing:.22em; text-transform:uppercase;
+  color:var(--brass);
+}
+.concert-title{
+  font-size:clamp(1.6rem,3.2vw,2.45rem);
+  letter-spacing:-0.04em;
+  line-height:1.24;
+  color:#f7f4ec;
+}
+.concert-lead{
+  margin:18px 0 0;
+  max-width:44ch;
+  font-size:1rem;
+  line-height:1.75;
+  color:var(--muted-dark);
+}
+
+.concert-facts{ margin:clamp(26px,3.4vw,38px) 0 0; }
+.concert-facts > div{
+  display:grid;
+  grid-template-columns:96px 1fr;
+  gap:14px;
+  padding:13px 0;
+  border-top:1px solid rgba(255,255,255,.10);
+}
+.concert-facts > div:last-child{ border-bottom:1px solid rgba(255,255,255,.10); }
+.concert-facts dt{
+  font-size:.68rem; font-weight:600; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--brass); padding-top:4px;
+}
+.concert-facts dd{
+  margin:0;
+  font-size:.98rem; line-height:1.62;
+  color:#e8e4db;
+}
+.concert-facts dd a{
+  color:#f7f4ec;
+  border-bottom:1px solid rgba(195,160,90,.55);
+  padding-bottom:2px;
+  transition:color .25s var(--ease), border-color .25s var(--ease);
+}
+.concert-facts dd a:hover{ color:var(--brass); border-bottom-color:var(--brass); }
+
+.concert-lineup-title{
+  margin:clamp(28px,3.6vw,40px) 0 2px;
+  font-size:.66rem; font-weight:600; letter-spacing:.22em; text-transform:uppercase;
+  color:rgba(195,160,90,.86);
+}
+.concert-lineup{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  column-gap:clamp(20px,3vw,36px);
+}
+.concert-lineup > div{
+  display:grid;
+  grid-template-columns:96px 1fr;
+  gap:10px;
+  padding:9px 0;
+  border-top:1px solid rgba(255,255,255,.075);
+}
+.concert-lineup dt{
+  font-size:.66rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
+  color:rgba(195,160,90,.92); padding-top:3px; line-height:1.5;
+}
+.concert-lineup dd{
+  margin:0;
+  font-size:.86rem; line-height:1.6;
+  color:rgba(242,239,232,.78);
+}
+
+.concert-actions{
+  display:flex; flex-wrap:wrap; gap:12px;
+  margin-top:clamp(26px,3.4vw,38px);
+}
+
 /* ---------- Coming soon ------------------------------------------------- */
+
+.coming-block{ margin-top:clamp(56px,8vw,100px); }
+.coming-title{
+  font-size:clamp(1.2rem,2vw,1.5rem);
+  letter-spacing:-0.03em;
+  color:#f7f4ec;
+}
+.coming-block .section-sub{ margin:12px 0 clamp(24px,3.4vw,34px); }
 
 .coming-grid{
   display:grid;
@@ -659,6 +762,8 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   .split-figure{ order:-1; }
   .split-figure img{ aspect-ratio:16/10; }
   .hero-media img{ object-position:74% 50%; }
+  .concert{ grid-template-columns:1fr; gap:clamp(28px,4vw,40px); }
+  .concert-poster{ max-width:520px; }
 }
 
 @media (max-width:860px){
@@ -709,6 +814,7 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   .artist--feature{ grid-template-columns:1fr; }
   .artist--feature .artist-body{ margin-top:18px; }
   .work-grid{ grid-template-columns:1fr; }
+  .concert-lineup{ grid-template-columns:1fr; }
   .coming-grid{ grid-template-columns:1fr; }
   .coming-card{ min-height:170px; }
   .contact-grid{ grid-template-columns:1fr; }
@@ -721,6 +827,9 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   .service-grid{ grid-template-columns:1fr; row-gap:28px; }
   .hero-title{ font-size:clamp(3rem,17vw,4.4rem); }
   .facts > div{ grid-template-columns:74px 1fr; gap:12px; }
+  .concert-facts > div{ grid-template-columns:74px 1fr; gap:12px; }
+  .concert-lineup > div{ grid-template-columns:74px 1fr; gap:10px; }
+  .concert-actions .btn{ width:100%; }
   .footer-inner{ flex-direction:column; align-items:flex-start; gap:6px; }
 }
 
