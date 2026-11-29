@@ -589,6 +589,164 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   color:var(--muted-dark);
 }
 
+/* ---------- Past stages (archive) --------------------------------------- */
+
+.section--archive{
+  background:
+    radial-gradient(120% 55% at 78% 0%, rgba(195,160,90,.075), transparent 62%),
+    var(--ink);
+}
+
+.stage-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:clamp(30px,3.8vw,48px) clamp(20px,2.6vw,34px);
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+
+.stage{
+  border-top:1px solid var(--ink-line);
+  padding-top:clamp(16px,2vw,22px);
+}
+
+.stage-media{
+  margin:0 0 18px;
+  aspect-ratio:4/3;
+  overflow:hidden;
+  background:var(--ink-soft);
+  border:1px solid rgba(255,255,255,.075);
+}
+.stage-media img{
+  width:100%; height:100%;
+  object-fit:cover;
+  filter:saturate(.97);
+  transition:transform .8s var(--ease), filter .6s var(--ease);
+}
+.stage-media--mat img{ object-fit:contain; }
+.stage:hover .stage-media img{ transform:scale(1.015); filter:saturate(1.02) brightness(1.03); }
+
+.stage-date{
+  display:flex; align-items:center; gap:10px;
+  margin:0 0 8px;
+  font-size:.68rem;
+  font-weight:600;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--brass);
+}
+.stage-place{
+  display:inline-flex; align-items:center; gap:8px;
+  font-weight:500;
+  letter-spacing:.1em;
+  color:rgba(242,239,232,.42);
+}
+.stage-place::before{
+  content:""; width:3px; height:3px; border-radius:50%;
+  background:currentColor; opacity:.7;
+}
+
+.stage-title{
+  font-size:1.1rem;
+  letter-spacing:-0.025em;
+  line-height:1.4;
+  color:#f7f4ec;
+  margin-bottom:8px;
+}
+
+.stage-meta{
+  margin:0 0 10px;
+  font-size:.78rem;
+  letter-spacing:.01em;
+  color:rgba(195,160,90,.9);
+}
+
+.stage-desc{
+  margin:0;
+  font-size:.87rem;
+  line-height:1.74;
+  color:var(--muted-dark);
+}
+
+.stage-links{
+  display:flex; flex-wrap:wrap; gap:6px 18px;
+  margin-top:14px;
+}
+.stage-links a{
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:.78rem; font-weight:600;
+  color:rgba(242,239,232,.66);
+  border-bottom:1px solid rgba(255,255,255,.18);
+  padding-bottom:2px;
+  transition:color .25s var(--ease), border-color .25s var(--ease);
+}
+.stage-links a:hover{ color:var(--brass); border-bottom-color:var(--brass); }
+.stage-links span{ font-size:.76em; opacity:.7; }
+
+/* ---------- Past stages — 2009~2019 list -------------------------------- */
+
+.past-block{
+  margin-top:clamp(52px,7vw,92px);
+  padding-top:clamp(30px,4vw,44px);
+  border-top:1px solid var(--ink-line);
+}
+.past-head{ margin-bottom:clamp(18px,2.4vw,26px); }
+.past-title{
+  font-family:var(--display);
+  font-weight:400;
+  font-size:clamp(1.45rem,2.6vw,2rem);
+  letter-spacing:.02em;
+  color:#f7f4ec;
+  margin:0;
+}
+.past-sub{
+  margin:10px 0 0;
+  max-width:52ch;
+  font-size:.9rem;
+  line-height:1.7;
+  color:var(--muted-dark);
+}
+
+.past-list{ list-style:none; margin:0; padding:0; }
+.past-list li{
+  display:grid;
+  grid-template-columns:112px 1fr auto;
+  align-items:baseline;
+  gap:6px 18px;
+  padding:13px 0;
+  border-top:1px solid rgba(255,255,255,.08);
+}
+.past-list li:last-child{ border-bottom:1px solid rgba(255,255,255,.08); }
+
+.past-date{
+  margin:0;
+  font-size:.76rem;
+  letter-spacing:.09em;
+  font-variant-numeric:tabular-nums;
+  color:rgba(195,160,90,.88);
+}
+.past-name{
+  margin:0;
+  font-size:.92rem;
+  line-height:1.6;
+  color:rgba(242,239,232,.86);
+}
+.past-name span{
+  margin-left:6px;
+  color:rgba(242,239,232,.46);
+}
+.past-link{
+  font-size:.76rem;
+  color:rgba(242,239,232,.4);
+  border-bottom:1px solid transparent;
+  padding-bottom:1px;
+  white-space:nowrap;
+  transition:color .25s var(--ease), border-color .25s var(--ease);
+}
+.past-link:hover{ color:var(--brass); border-bottom-color:var(--brass); }
+.past-link span{ font-size:.82em; opacity:.75; }
+
 /* ---------- Works ------------------------------------------------------- */
 
 .work-grid{
@@ -772,6 +930,7 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   .hero-media img{ object-position:74% 50%; }
   .concert{ grid-template-columns:1fr; gap:clamp(28px,4vw,40px); }
   .concert-poster{ max-width:520px; }
+  .stage-grid{ grid-template-columns:1fr 1fr; }
 }
 
 @media (max-width:860px){
@@ -825,6 +984,9 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   .concert-lineup{ columns:1; }
   .coming-grid{ grid-template-columns:1fr; }
   .coming-card{ min-height:170px; }
+  .stage-grid{ grid-template-columns:1fr; row-gap:34px; }
+  .past-list li{ grid-template-columns:1fr auto; }
+  .past-date{ grid-column:1 / -1; }
   .contact-grid{ grid-template-columns:1fr; }
 
   .hero-foot{ padding-block:18px; font-size:.68rem; letter-spacing:.12em; }
