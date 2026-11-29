@@ -67,7 +67,7 @@ python3 -m http.server 8000 --directory kn-sound-web
 - 새 팀이나 음반을 추가할 때: `#artists`의 `article.artist` 한 블록과 `#works`의 `article.work`를 복사해 수정.
 - 공연 소식: `#projects` 첫 블록 `article.concert`(id `concert`)가 다가오는 공연 카드입니다. 포스터·일시·장소·예약처·연주진을 이 블록에서 바꾸고, 지난 공연이 되면 이 블록을 지우거나 다음 공연으로 교체합니다. `<head>`의 `MusicEvent` JSON-LD도 같은 날짜·장소로 맞춰 주세요.
 - Coming Soon 카드 3개(`#projects`의 `.coming-grid`)는 실제 프로젝트가 열리면 소개 카드로 교체.
-- 지난 무대: `#archive`의 `ol.stage-grid`에 `li.stage` 블록(사진 → 날짜 → 제목 → 장소·게스트 → 설명 → 링크)을 복사해 추가합니다. 사진은 `assets/archive-*.jpg`로 1080×810(4:3) 저장하고, 세로로 긴 포스터·단체사진은 `figure.stage-media`에 `stage-media--mat` 클래스를 붙여 원본 비율로 보이게 합니다. 2019년 이전 무대는 아래 `ol.past-list` 연표에 한 줄씩 추가합니다.
+- 지난 무대: `#archive`의 `ol.stage-grid`에 `li.stage` 블록(사진 → 날짜 → 제목 → 장소·게스트 → 설명 → 링크)을 복사해 추가합니다. 카드 사진은 모두 1080×810(4:3)이고, 세로로 긴 포스터·단체사진은 `#131315` 바탕 위에 사진을 앉혀 같은 4:3으로 저장합니다(웹에서는 프레임과 같은 색이라 여백이 보이지 않습니다). 2019년 이전 무대는 아래 `ol.past-list` 연표에 한 줄씩 추가합니다.
 
 ## 이미지 교체
 

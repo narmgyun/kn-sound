@@ -624,7 +624,6 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   filter:saturate(.97);
   transition:transform .8s var(--ease), filter .6s var(--ease);
 }
-.stage-media--mat img{ object-fit:contain; }
 .stage:hover .stage-media img{ transform:scale(1.015); filter:saturate(1.02) brightness(1.03); }
 
 .stage-date{
@@ -653,6 +652,14 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   line-height:1.4;
   color:#f7f4ec;
   margin-bottom:8px;
+}
+.stage-title-en{
+  font-family:var(--display);
+  font-style:italic;
+  font-weight:400;
+  font-size:1.06em;
+  letter-spacing:0;
+  color:#e9e2d2;
 }
 
 .stage-meta{
