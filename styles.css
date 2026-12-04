@@ -555,6 +555,7 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
     radial-gradient(120% 90% at 100% 0%, rgba(195,160,90,.10), transparent 62%),
     linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,0));
 }
+.audition + .audition{ margin-top:clamp(28px,4vw,48px); }
 .audition .eyebrow{ margin-bottom:18px; }
 .audition-title{
   font-size:clamp(1.5rem,2.9vw,2.2rem);
