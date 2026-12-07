@@ -651,6 +651,11 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   align-items:start;
 }
 
+.session-visual{
+  display:flex; flex-direction:column;
+  gap:clamp(16px,2.2vw,22px);
+}
+
 .session-media{ margin:0; }
 .session-media img{
   width:100%; height:auto;
@@ -722,7 +727,6 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
 .session-facts dd{ font-size:.92rem; }
 
 .session-audio{
-  margin-top:clamp(24px,3.2vw,32px);
   padding:16px clamp(16px,2vw,22px) 18px;
   border:1px solid rgba(195,160,90,.32);
   border-radius:2px;
