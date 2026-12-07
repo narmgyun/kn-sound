@@ -633,6 +633,115 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   color:var(--muted-dark);
 }
 
+/* ---------- Studio session ---------------------------------------------- */
+
+.section--studio{
+  background:
+    radial-gradient(95% 80% at 8% 0%, rgba(195,160,90,.10), transparent 62%),
+    var(--ink-soft);
+  border-top:1px solid rgba(255,255,255,.07);
+  border-bottom:1px solid rgba(255,255,255,.07);
+  padding-block:clamp(56px,7vw,104px);
+}
+
+.session{
+  display:grid;
+  grid-template-columns:1.04fr .96fr;
+  gap:clamp(30px,4.6vw,60px);
+  align-items:start;
+}
+
+.session-media{ margin:0; }
+.session-media img{
+  width:100%; height:auto;
+  aspect-ratio:16/9;
+  object-fit:cover;
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 40px 70px -44px rgba(0,0,0,.95);
+}
+.session-media figcaption{
+  margin-top:14px;
+  font-family:var(--display);
+  font-style:italic;
+  font-size:.92rem;
+  letter-spacing:.01em;
+  color:rgba(242,239,232,.5);
+}
+
+.session-date{
+  display:flex; align-items:center; gap:10px;
+  margin:0 0 14px;
+  font-size:.68rem; font-weight:600;
+  letter-spacing:.18em; text-transform:uppercase;
+  color:var(--brass);
+}
+.session-date span{
+  display:inline-flex; align-items:center; gap:8px;
+  font-weight:500; letter-spacing:.1em;
+  color:rgba(242,239,232,.44);
+}
+.session-date span::before{
+  content:""; width:3px; height:3px; border-radius:50%;
+  background:currentColor; opacity:.75;
+}
+
+.session-title{
+  font-size:clamp(1.45rem,2.9vw,2.2rem);
+  letter-spacing:-0.04em;
+  line-height:1.28;
+  color:#f7f4ec;
+}
+.session-title-en{
+  display:block;
+  margin-top:8px;
+  font-family:var(--display);
+  font-style:italic;
+  font-weight:400;
+  font-size:.58em;
+  letter-spacing:.01em;
+  color:rgba(242,239,232,.58);
+}
+
+.session-lead{
+  margin:18px 0 0;
+  max-width:46ch;
+  font-size:.98rem;
+  line-height:1.78;
+  color:rgba(242,239,232,.82);
+}
+.session-text{
+  margin:12px 0 0;
+  max-width:46ch;
+  font-size:.92rem;
+  line-height:1.8;
+  color:var(--muted-dark);
+}
+
+.session-facts{ margin:clamp(22px,3vw,30px) 0 0; }
+.session-facts > div{ grid-template-columns:68px 1fr; }
+.session-facts dd{ font-size:.92rem; }
+
+.session-audio{
+  margin-top:clamp(24px,3.2vw,32px);
+  padding:16px clamp(16px,2vw,22px) 18px;
+  border:1px solid rgba(195,160,90,.32);
+  border-radius:2px;
+  background:linear-gradient(160deg, rgba(195,160,90,.10), rgba(255,255,255,.012));
+}
+.session-audio-label{
+  margin:0 0 12px;
+  font-size:.64rem; font-weight:600;
+  letter-spacing:.22em; text-transform:uppercase;
+  color:rgba(195,160,90,.92);
+}
+.session-audio audio{
+  display:block; width:100%; height:40px;
+  color-scheme:dark;
+  accent-color:var(--brass);
+}
+
+.session-links{ margin-top:clamp(18px,2.4vw,24px); }
+
 /* ---------- Past stages (archive) --------------------------------------- */
 
 .section--archive{
@@ -987,6 +1096,8 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   .concert{ grid-template-columns:1fr; gap:clamp(28px,4vw,40px); }
   .audition{ grid-template-columns:1fr; gap:clamp(24px,3.6vw,34px); }
   .concert-poster{ max-width:520px; }
+  .session{ grid-template-columns:1fr; gap:clamp(26px,3.6vw,36px); }
+  .session-media{ max-width:640px; }
   .stage-grid{ grid-template-columns:1fr 1fr; }
 }
 
