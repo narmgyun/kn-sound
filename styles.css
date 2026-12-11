@@ -456,7 +456,7 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
 }
 .roster-list{
   display:grid;
-  grid-template-columns:repeat(6,1fr);
+  grid-template-columns:0.8fr 1.35fr 1.2fr 1.18fr 0.72fr 1.15fr;
   gap:clamp(16px,2.2vw,30px);
   margin:0;
 }
@@ -1254,7 +1254,7 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   .artist-list{ grid-template-columns:1fr; }
   .artist--feature{ grid-template-columns:1fr; }
   .artist--feature .artist-body{ margin-top:18px; }
-  .roster-list{ grid-template-columns:repeat(3,1fr); row-gap:22px; }
+  .roster-list{ grid-template-columns:repeat(3,1fr); gap:22px 26px; }
   .work-grid{ grid-template-columns:1fr; }
   .concert-lineup{ columns:1; }
   .coming-grid{ grid-template-columns:1fr; }
@@ -1276,7 +1276,14 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   .concert-lineup > div{ grid-template-columns:74px 1fr; gap:10px; }
   .concert-actions .btn{ width:100%; }
   .footer-inner{ flex-direction:column; align-items:flex-start; gap:6px; }
-  .roster-list{ grid-template-columns:repeat(2,1fr); }
+  .roster-list{ grid-template-columns:1fr; gap:0; }
+  .roster-list > div{
+    display:grid; grid-template-columns:78px 1fr; gap:4px 12px;
+    padding-block:11px;
+  }
+  .roster-list > div:first-child{ border-top:0; padding-top:0; }
+  .roster-list dt{ margin:0; padding-top:2px; }
+  .roster-note{ margin-top:5px; }
 }
 
 @media (prefers-reduced-motion:reduce){
