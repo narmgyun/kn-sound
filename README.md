@@ -67,6 +67,7 @@ python3 -m http.server 8000 --directory kn-sound-web
 - `index.html`: `<link rel="canonical">`, `og:url`, `og:image`, JSON-LD의 `url`/`logo`,
   Contact 섹션의 Website 값, 푸터의 `knsoundmusic.com`.
 - 새 팀이나 음반을 추가할 때: `#artists`의 `article.artist` 한 블록과 `#works`의 `article.work`를 복사해 수정.
+- 서울재즈빅밴드 멤버: `#artists` 첫 카드(`article.artist--feature`) 안 `.member-roster`의 `dl.roster-list`에서 파트별 이름을 바꿉니다. 파트(`dt`) 순서는 지휘·색소폰·트럼펫·트롬본·호른·리듬이고, `p.roster-title`의 기준 시점·인원수도 함께 고칩니다. 색소폰의 `span.roster-note`(2027년부터 박백합)처럼 교체 예정은 이름 아래 작은 줄로 표기합니다.
 - 공연 소식: `#projects` 첫 블록 `article.concert`(id `concert`)가 다가오는 공연 카드입니다. 포스터·일시·장소·예약처·연주진을 이 블록에서 바꾸고, 지난 공연이 되면 이 블록을 지우거나 다음 공연으로 교체합니다. `<head>`의 `MusicEvent` JSON-LD도 같은 날짜·장소로 맞춰 주세요.
 - 스튜디오 소식: `#studio`의 `article.session` 한 블록이 가장 최근 녹음 현장입니다. 새 녹음이 생기면 사진(1200×676)과 미리듣기 MP3(`assets/`)를 올리고 이 블록의 날짜·제목·설명·음원 파일명을 바꿉니다. 오래된 녹음은 이 블록에서 내리고, 필요하면 `#archive` 위쪽에 따로 남깁니다.
 - Coming Soon 카드 3개(`#projects`의 `.coming-grid`)는 실제 프로젝트가 열리면 소개 카드로 교체.
