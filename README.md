@@ -71,6 +71,7 @@ python3 -m http.server 8000 --directory kn-sound-web
 - 공연 소식: `#projects` 첫 블록 `article.concert`(id `concert`)가 다가오는 공연 카드입니다. 포스터·일시·장소·예약처·연주진을 이 블록에서 바꾸고, 지난 공연이 되면 이 블록을 지우거나 다음 공연으로 교체합니다. `<head>`의 `MusicEvent` JSON-LD도 같은 날짜·장소로 맞춰 주세요.
 - 스튜디오 소식: `#studio`의 `article.session` 한 블록이 가장 최근 녹음 현장입니다. 새 녹음이 생기면 사진(1200×676)과 미리듣기 MP3(`assets/`)를 올리고 이 블록의 날짜·제목·설명·음원 파일명을 바꿉니다. 오래된 녹음은 이 블록에서 내리고, 필요하면 `#archive` 위쪽에 따로 남깁니다.
 - Coming Soon 카드 3개(`#projects`의 `.coming-grid`)는 실제 프로젝트가 열리면 소개 카드로 교체.
+- 청소년 빅밴드 모집 현황: `#youth-audition`의 `div.audition-progress`가 지원 인원 현황입니다. 위 `p.progress-label`의 기준 날짜와 `p.progress-sum`의 총원(8명), `ul.progress-grid`의 파트별 `li.progress-cell`(파트명·`span.progress-tag` 상태·`p.progress-count` 인원·`p.progress-note` 정원/비고)을 함께 고칩니다. 마감된 파트는 `progress-cell--closed`와 `progress-tag--closed` 클래스로 흐리게 표시하고, 파트가 늘면 `li`를 복사합니다. 지원자 개인정보(이름·학교·연락처)는 올리지 않고 인원수만 적습니다.
 - 지난 무대: `#archive`의 `ol.stage-grid`에 `li.stage` 블록(사진 → 날짜 → 제목 → 장소·게스트 → 설명 → 링크)을 복사해 추가합니다. 카드 사진은 모두 1080×810(4:3)이고, 세로로 긴 포스터·단체사진은 `#131315` 바탕 위에 사진을 앉혀 같은 4:3으로 저장합니다(웹에서는 프레임과 같은 색이라 여백이 보이지 않습니다). 2019년 이전 무대는 아래 `ol.past-list` 연표에 한 줄씩 추가합니다.
 
 ## 이미지 교체

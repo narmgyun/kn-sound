@@ -685,6 +685,109 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   border-top:1px solid rgba(255,255,255,.10);
 }
 
+/* 모집 현황 (서울청소년 빅밴드) */
+
+.audition-progress{
+  grid-column:1 / -1;
+  margin-top:clamp(24px,3.4vw,34px);
+  padding-top:clamp(20px,3vw,28px);
+  border-top:1px solid rgba(255,255,255,.10);
+}
+.progress-head{
+  display:flex; flex-wrap:wrap; align-items:baseline;
+  justify-content:space-between; gap:8px 18px;
+  margin-bottom:clamp(14px,2.2vw,20px);
+}
+.progress-label{
+  margin:0;
+  font-size:.8rem; font-weight:600; letter-spacing:.04em;
+  color:var(--brass);
+}
+.progress-label span{
+  margin-left:10px;
+  font-size:.68rem; font-weight:500; letter-spacing:.06em;
+  color:rgba(242,239,232,.48);
+}
+.progress-sum{
+  margin:0;
+  font-size:.78rem; letter-spacing:.04em;
+  color:var(--muted-dark);
+}
+.progress-sum strong{
+  font-family:var(--display);
+  font-size:1.6rem; font-weight:600; letter-spacing:.01em;
+  color:#f7f4ec;
+  margin:0 2px;
+  vertical-align:-.1em;
+}
+.progress-grid{
+  list-style:none; margin:0; padding:0;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:clamp(10px,1.6vw,14px);
+  align-items:stretch;
+}
+.progress-cell{
+  height:100%;
+  display:flex; flex-direction:column; gap:9px;
+  padding:clamp(14px,2vw,18px) clamp(14px,2vw,18px) clamp(13px,1.8vw,16px);
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:2px;
+  background:rgba(255,255,255,.025);
+}
+.progress-cell--closed{
+  border-color:rgba(255,255,255,.06);
+  background:rgba(255,255,255,.012);
+}
+.progress-part{
+  margin:0;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-size:.86rem; font-weight:600; letter-spacing:-.01em;
+  color:#f7f4ec;
+}
+.progress-tag{
+  flex:none;
+  padding:2px 8px 3px;
+  border:1px solid rgba(195,160,90,.55);
+  border-radius:999px;
+  font-size:.6rem; font-weight:600; letter-spacing:.04em;
+  line-height:1.5; white-space:nowrap;
+  color:var(--brass);
+}
+.progress-tag--closed{
+  border-color:rgba(255,255,255,.16);
+  color:rgba(242,239,232,.46);
+}
+.progress-count{
+  margin:0;
+  font-size:.74rem;
+  color:rgba(242,239,232,.58);
+  line-height:1;
+}
+.progress-count strong{
+  font-family:var(--sans);
+  font-variant-numeric:lining-nums tabular-nums;
+  font-size:clamp(1.55rem,2.5vw,1.85rem);
+  font-weight:600; letter-spacing:-.02em;
+  color:var(--brass);
+  margin-right:5px;
+  vertical-align:-.04em;
+}
+.progress-cell--closed .progress-count strong{ color:rgba(242,239,232,.55); }
+.progress-note{
+  margin:0;
+  font-size:.72rem; line-height:1.6; letter-spacing:0;
+  color:rgba(242,239,232,.52);
+}
+.progress-foot{
+  margin:clamp(14px,2vw,18px) 0 0;
+  font-size:.78rem; line-height:1.7;
+  color:var(--muted-dark);
+}
+@media (max-width:860px){
+  .progress-grid{ grid-template-columns:repeat(2,1fr); }
+}
+
 /* ---------- Coming soon ------------------------------------------------- */
 
 .coming-block{ margin-top:clamp(56px,8vw,100px); }
