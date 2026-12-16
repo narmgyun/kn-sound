@@ -54,7 +54,7 @@ kn-sound-web/
 ## 방문자 통계 (Firebase Firestore, 무료)
 
 - `stats.js`를 홈페이지(`/`), 웹 명함(`/card/`), 회원 공간(`/member/`)이 함께 불러온다. 페이지 주소(`/card/`, `/member/`, 그 외는 홈)로 페이지를 구분하며, `<html data-kn-page="home|card|member">`로 덮어쓸 수도 있다.
-- Firebase SDK 없이 Firestore REST(`documents:commit`)만 가볍게 호출하고, 실패해도 페이지 동작에 영향이 없도록 모두 `try/catch`로 감싸 두었다.
+- Firebase SDK 없이 Firestore REST(`documents:commit`)만 가볍게 호출하고, 실패해도 페이지 동작에 영향이 없도록 모두 `try/catch`로 감싸 두었다. 로컬(`localhost`·`127.0.0.1`)이나 `file:`로 연 개발용 사본은 기록하지 않는다.
 - 컬렉션 `site_stats/{YYYY-MM-DD}` (한국 시간 날짜). 필드는 정수 카운터 8개뿐이다:
   `unique`(그날 그 브라우저의 첫 방문 1회) · `views`(페이지가 열린 횟수) ·
   `home_unique`·`home_views` · `card_unique`·`card_views` · `member_unique`·`member_views`.

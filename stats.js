@@ -99,8 +99,12 @@
 
   function track() {
     try {
-      var proto = window.location && window.location.protocol;
+      var loc = window.location || {};
+      var proto = loc.protocol;
       if (proto !== 'https:' && proto !== 'http:') return;
+      /* 로컬에서 여는 개발용 사본은 실제 방문 통계에 넣지 않는다 */
+      var host = loc.hostname || '';
+      if (!host || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return;
 
       var page = detectPage();
       var date = kstDateKey();
