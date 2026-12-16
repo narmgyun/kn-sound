@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&display=swap">
 <link rel="stylesheet" href="../styles.css">
-<link rel="stylesheet" href="member.css?v=20261216">
+<link rel="stylesheet" href="member.css?v=20261216c">
 </head>
 <body class="member-page">
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -111,7 +111,7 @@
                 <input type="radio" name="signupType" value="musician">
                 <span class="type-card-body">
                   <span class="type-card-title">소속 뮤지션 <em>Musician</em></span>
-                  <span class="type-card-desc">단장님 승인 후 활성화 &middot; 팀별 일정&middot;콜타임, 악보&middot;연습 음원, 참석&middot;대타 체크</span>
+                  <span class="type-card-desc">단장님 승인 후 활성화 &middot; 프로필 사진&middot;연주 프로필 등록, 팀별 일정&middot;콜타임, 악보&middot;연습 음원, 참석&middot;대타 체크</span>
                 </span>
               </label>
             </div>
@@ -139,21 +139,22 @@
 
             <fieldset class="opt-fields" id="musicianFields" hidden>
               <legend class="sr-only">뮤지션 정보</legend>
-              <div class="field-row">
-                <div class="field">
-                  <label for="suInstrument">파트 &middot; 악기</label>
-                  <input id="suInstrument" name="instrument" type="text" maxlength="40" placeholder="예: 테너 색소폰">
-                </div>
-                <div class="field">
-                  <label for="suTeam">소속 팀</label>
-                  <select id="suTeam" name="team">
-                    <option value="서울재즈빅밴드">서울재즈빅밴드</option>
-                    <option value="서울청소년 빅밴드">서울청소년 빅밴드</option>
-                    <option value="서울 아마추어 팝스 오케스트라">서울 아마추어 팝스 오케스트라</option>
-                    <option value="서울 시니어 빅밴드">서울 시니어 빅밴드</option>
-                    <option value="기타">기타</option>
-                  </select>
-                </div>
+              <div class="field">
+                <label for="suInstrument">파트 &middot; 악기</label>
+                <input id="suInstrument" name="instrument" type="text" maxlength="40" placeholder="예: 테너 색소폰">
+              </div>
+              <div class="field">
+                <span class="field-label">소속 팀 <em>1~2개 선택</em></span>
+                <div class="team-chips" id="suTeamChips" role="group" aria-label="소속 팀 선택 (최소 1개, 최대 2개)"></div>
+                <p class="field-hint" id="suTeamHint" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <span class="field-label">프로필 사진 <em>선택</em></span>
+                <div class="photo-picker" id="suPhotoPicker"></div>
+              </div>
+              <div class="field">
+                <label for="suBio">연주 프로필</label>
+                <textarea id="suBio" maxlength="1200" placeholder="주요 활동&middot;경력&middot;소개를 적어 주세요. 예: 서울재즈빅밴드 테너 색소폰, ○○ 공연&middot;녹음 참여"></textarea>
               </div>
               <p class="field-hint">가입하면 <strong>승인 대기</strong> 상태가 됩니다. 김남균 단장님이 승인하면 뮤지션 공간이 열립니다.</p>
             </fieldset>
@@ -177,10 +178,10 @@
             </li>
             <li>
               <strong>소속 뮤지션 (Musician)</strong>
-              <span>이름&middot;파트&middot;소속 팀을 적어 가입하면 승인 대기 상태가 됩니다. 김남균 단장님이 승인하면 팀별 일정&middot;콜타임, 악보&middot;연습 음원, 참석&middot;대타 체크, 뮤지션 「내 생각 남기기」가 열립니다.</span>
+              <span>이름&middot;파트&middot;소속 팀(1~2개)&middot;프로필 사진&middot;연주 프로필을 적어 가입하면 승인 대기 상태가 됩니다. 김남균 단장님이 승인하면 팀별 일정&middot;콜타임, 악보&middot;연습 음원, 참석&middot;대타 체크, 뮤지션 「내 생각 남기기」가 열립니다.</span>
             </li>
           </ul>
-          <p class="auth-note">받는 정보는 이름&middot;이메일과 활동 정보(파트&middot;팀&middot;연주 경력)뿐입니다.</p>
+          <p class="auth-note">받는 정보는 이름&middot;이메일, 활동 정보(파트&middot;소속 팀&middot;연주 경력)와 프로필 사진뿐입니다.</p>
         </aside>
       </div>
 
@@ -213,17 +214,19 @@
             <label class="check-line"><input type="checkbox" id="obNotify" checked><span>공연 소식 &middot; 《재즈 산책》 새 영상 알림을 이메일로 받겠습니다</span></label>
           </div>
           <div class="opt-fields" id="obMusicianFields" hidden>
-            <div class="field-row">
-              <div class="field"><label for="obInstrument">파트 &middot; 악기</label><input id="obInstrument" type="text" maxlength="40" placeholder="예: 테너 색소폰"></div>
-              <div class="field"><label for="obTeam">소속 팀</label>
-                <select id="obTeam">
-                  <option value="서울재즈빅밴드">서울재즈빅밴드</option>
-                  <option value="서울청소년 빅밴드">서울청소년 빅밴드</option>
-                  <option value="서울 아마추어 팝스 오케스트라">서울 아마추어 팝스 오케스트라</option>
-                  <option value="서울 시니어 빅밴드">서울 시니어 빅밴드</option>
-                  <option value="기타">기타</option>
-                </select>
-              </div>
+            <div class="field"><label for="obInstrument">파트 &middot; 악기</label><input id="obInstrument" type="text" maxlength="40" placeholder="예: 테너 색소폰"></div>
+            <div class="field">
+              <span class="field-label">소속 팀 <em>1~2개 선택</em></span>
+              <div class="team-chips" id="obTeamChips" role="group" aria-label="소속 팀 선택 (최소 1개, 최대 2개)"></div>
+              <p class="field-hint" id="obTeamHint" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <span class="field-label">프로필 사진 <em>선택</em></span>
+              <div class="photo-picker" id="obPhotoPicker"></div>
+            </div>
+            <div class="field">
+              <label for="obBio">연주 프로필</label>
+              <textarea id="obBio" maxlength="1200" placeholder="주요 활동&middot;경력&middot;소개를 적어 주세요."></textarea>
             </div>
           </div>
           <button type="submit" class="btn btn--brass auth-submit">가입 완료</button>
@@ -274,6 +277,6 @@
 </footer>
 
 <script src="../script.js"></script>
-<script type="module" src="member.js?v=20261216b"></script>
+<script type="module" src="member.js?v=20261216c"></script>
 </body>
 </html>

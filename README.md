@@ -37,6 +37,9 @@ kn-sound-web/
 - Authentication: 이메일/비밀번호 + Google 로그인. 승인된 도메인에 `narmgyun.github.io` 추가됨.
 - Firestore 컬렉션: `users`(uid별 프로필, role: fan / musician_pending / musician / admin),
   `thoughts`(space: fan 공개 읽기 / musician 승인 뮤지션·관리자만), `fan_notices`, `musician_resources`, `attendance`.
+- 뮤지션 프로필: 프로필 사진은 클라이언트에서 최대 400×400px·100KB 이하 JPEG로 줄여 `users/{uid}.photo`에 data URL로 저장(별도 Storage 불필요),
+  소속 팀은 `서울재즈빅밴드`·`서울재즈옥텟`·`서울청소년빅밴드`·`서울브라스유닛`·`코튼클럽 댄스밴드` 5개 중 1~2개를 `teams` 배열로 저장(`team` 문자열은 쉼표 구분으로 호환 유지),
+  연주 프로필은 `bio`(최대 1200자). 가입 화면·Google 온보딩·내 프로필·관리자 승인 목록 모두 같은 형식을 쓴다.
 - 관리자: `narmgyun@gmail.com`. Firebase Auth에 이메일/비밀번호 계정이 등록되어 있어 Google 로그인(팝업 허용 필요) 또는
   로그인 화면의 「비밀번호를 잊으셨나요?」로 비밀번호를 설정한 뒤 이메일 로그인할 수 있다.
   관리자 탭에서 뮤지션 승인·거절, 팬 공지 등록, 뮤지션 일정·콜타임·악보 링크 등록(기본 일정 3개 시드 버튼 포함), 생각 게시판 관리.

@@ -29,13 +29,26 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 const ADMIN_EMAIL = "narmgyun@gmail.com";
-const TEAMS = [
+/* 관리자 자료(일정·악보) 분류에 쓰는 팀 목록 */
+const RESOURCE_TEAMS = [
   "서울재즈빅밴드",
   "서울청소년 빅밴드",
   "서울 아마추어 팝스 오케스트라",
   "서울 시니어 빅밴드",
   "기타"
 ];
+/* 소속 뮤지션 가입·내 프로필에서 고르는 소속 팀 (아래 5개 중 1~2개 복수 선택) */
+const MEMBER_TEAMS = [
+  "서울재즈빅밴드",
+  "서울재즈옥텟",
+  "서울청소년빅밴드",
+  "서울브라스유닛",
+  "코튼클럽 댄스밴드"
+];
+const TEAM_MIN = 1;
+const TEAM_MAX = 2;
+const PHOTO_MAX_DIM = 400;
+const PHOTO_MAX_BYTES = 100 * 1024;
 const ROLE_LABEL = {
   fan: "Fan · 팬",
   musician_pending: "Musician · 승인 대기",
@@ -124,6 +137,235 @@ function safeUrl(url) {
   } catch { return null; }
 }
 
+/* ---------------------------------------------------------------------------
+   Member teams (5개 중 1~2개 복수 선택) & profile photo (client-side resize)
+   --------------------------------------------------------------------------- */
+function normalizeTeamName(s) { return String(s || "").replace(/\s+/g, ""); }
+
+function userTeams(u) {
+  if (!u) return [];
+  if (Array.isArray(u.teams) && u.teams.length) {
+    return u.teams.filter(Boolean).map(String);
+  }
+  if (u.team) {
+    const parts = String(u.team).split(/[,·/]/).map(s => s.trim()).filter(Boolean);
+    const mapped = [];
+    parts.forEach(t => {
+      const hit = MEMBER_TEAMS.find(mt => normalizeTeamName(mt) === normalizeTeamName(t));
+      const val = hit || t;
+      if (!mapped.includes(val)) mapped.push(val);
+    });
+    return mapped;
+  }
+  return [];
+}
+
+function initialMemberTeams(p) {
+  const fromArr = Array.isArray(p && p.teams) ? p.teams : [];
+  const picked = [];
+  fromArr.forEach(t => {
+    const hit = MEMBER_TEAMS.includes(t) ? t : MEMBER_TEAMS.find(mt => normalizeTeamName(mt) === normalizeTeamName(t));
+    if (hit && !picked.includes(hit) && picked.length < TEAM_MAX) picked.push(hit);
+  });
+  if (picked.length) return picked;
+  return userTeams(p).filter(t => MEMBER_TEAMS.includes(t)).slice(0, TEAM_MAX);
+}
+
+function createTeamChips(container, opts) {
+  opts = opts || {};
+  const selected = new Set((opts.initial || []).filter(t => MEMBER_TEAMS.includes(t)).slice(0, TEAM_MAX));
+  const hint = opts.hint || null;
+
+  function updateHint() {
+    if (!hint) return;
+    if (selected.size === 0) {
+      hint.textContent = "소속 팀을 1개 이상 선택해 주세요. (0 / " + TEAM_MAX + " 선택)";
+      hint.classList.add("is-warn");
+    } else if (selected.size >= TEAM_MAX) {
+      hint.textContent = "최대 2개를 모두 선택했습니다. 바꾸려면 선택한 팀을 먼저 해제해 주세요. (" + selected.size + " / " + TEAM_MAX + " 선택)";
+      hint.classList.remove("is-warn");
+    } else {
+      hint.textContent = "소속 팀은 최소 1개, 최대 2개까지 선택할 수 있습니다. (" + selected.size + " / " + TEAM_MAX + " 선택)";
+      hint.classList.remove("is-warn");
+    }
+  }
+
+  function render() {
+    clear(container);
+    MEMBER_TEAMS.forEach(team => {
+      const on = selected.has(team);
+      const disabled = !on && selected.size >= TEAM_MAX;
+      const input = h("input", { type: "checkbox", value: team, checked: on, disabled: disabled });
+      input.addEventListener("change", () => {
+        if (input.checked) {
+          if (selected.size >= TEAM_MAX) { input.checked = false; return; }
+          selected.add(team);
+        } else {
+          selected.delete(team);
+        }
+        render();
+        if (typeof opts.onChange === "function") opts.onChange(ctrl.get());
+      });
+      container.appendChild(h("label", {
+        class: "team-chip" + (on ? " is-selected" : "") + (disabled ? " is-disabled" : "")
+      }, input, h("span", null, team)));
+    });
+    updateHint();
+  }
+
+  const ctrl = {
+    get() { return MEMBER_TEAMS.filter(t => selected.has(t)); },
+    set(list) {
+      selected.clear();
+      (list || []).forEach(t => { if (MEMBER_TEAMS.includes(t) && selected.size < TEAM_MAX) selected.add(t); });
+      render();
+    },
+    render: render
+  };
+  render();
+  return ctrl;
+}
+
+function dataUrlBytes(dataUrl) {
+  const i = String(dataUrl).indexOf(",");
+  return i < 0 ? 0 : Math.floor((dataUrl.length - i - 1) * 3 / 4);
+}
+
+function loadPhotoImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image-load")); };
+    img.src = url;
+  });
+}
+
+async function resizeProfilePhoto(file) {
+  if (!file || !file.type || !file.type.startsWith("image/")) throw new Error("type");
+  if (file.size > 20 * 1024 * 1024) throw new Error("size");
+  const img = await loadPhotoImage(file);
+  const sw = img.naturalWidth || img.width;
+  const sh = img.naturalHeight || img.height;
+  if (!sw || !sh) throw new Error("dims");
+
+  let w = sw, h = sh;
+  if (Math.max(w, h) > PHOTO_MAX_DIM) {
+    const scale = PHOTO_MAX_DIM / Math.max(w, h);
+    w = Math.max(1, Math.round(w * scale));
+    h = Math.max(1, Math.round(h * scale));
+  }
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  const qualities = [0.8, 0.72, 0.64, 0.56, 0.5, 0.44];
+  let dataUrl = "";
+  for (let pass = 0; pass < 4; pass++) {
+    canvas.width = w; canvas.height = h;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    for (const q of qualities) {
+      dataUrl = canvas.toDataURL("image/jpeg", q);
+      if (dataUrlBytes(dataUrl) <= PHOTO_MAX_BYTES) {
+        return { dataUrl: dataUrl, width: w, height: h, bytes: dataUrlBytes(dataUrl) };
+      }
+    }
+    w = Math.max(64, Math.round(w * 0.82));
+    h = Math.max(64, Math.round(h * 0.82));
+  }
+  return { dataUrl: dataUrl, width: w, height: h, bytes: dataUrlBytes(dataUrl) };
+}
+
+function createPhotoPicker(container, opts) {
+  opts = opts || {};
+  let current = opts.initial && /^data:image\//.test(opts.initial) ? opts.initial : "";
+  let busy = false;
+
+  const thumb = h("span", { class: "photo-thumb", "aria-hidden": "true" });
+  const input = h("input", { type: "file", accept: "image/*", "aria-label": "프로필 사진 파일 선택" });
+  const chooseBtn = h("label", { class: "btn btn--outline btn--sm photo-btn" }, "사진 업로드", input);
+  const removeBtn = h("button", { type: "button", class: "btn btn--outline btn--sm" }, "사진 삭제");
+  const status = h("p", { class: "photo-status", "aria-live": "polite" });
+  container.appendChild(thumb);
+  container.appendChild(h("div", { class: "photo-controls" },
+    h("div", { class: "photo-actions" }, chooseBtn, removeBtn),
+    status,
+    h("p", { class: "field-hint" }, "프로필 사진은 자동으로 400×400px 이하 · 100KB 이하로 줄여 저장됩니다.")
+  ));
+
+  function paint() {
+    clear(thumb);
+    if (current) {
+      thumb.classList.add("has-photo");
+      thumb.appendChild(h("img", { src: current, alt: (opts.alt || "프로필 사진") + " 미리보기" }));
+      removeBtn.hidden = false;
+    } else {
+      thumb.classList.remove("has-photo");
+      thumb.textContent = "사진";
+      removeBtn.hidden = true;
+    }
+  }
+
+  function setStatus(text, isError) {
+    status.textContent = text || "";
+    status.classList.toggle("is-error", !!isError);
+    status.hidden = !text;
+  }
+
+  input.addEventListener("change", async () => {
+    const file = input.files && input.files[0];
+    if (!file || busy) return;
+    busy = true;
+    setStatus("사진을 줄이는 중…");
+    try {
+      const out = await resizeProfilePhoto(file);
+      current = out.dataUrl;
+      paint();
+      setStatus("사진 준비 완료 · " + out.width + "×" + out.height + "px · " + Math.max(1, Math.round(out.bytes / 1024)) + "KB");
+      if (typeof opts.onChange === "function") opts.onChange(current);
+    } catch (err) {
+      console.warn("profile photo", err);
+      input.value = "";
+      const code = err && err.message;
+      setStatus(
+        code === "type" ? "이미지 파일(JPG·PNG 등)만 올릴 수 있습니다." :
+        code === "size" ? "사진 파일이 너무 큽니다. 20MB 이하 파일을 골라 주세요." :
+        "사진을 읽지 못했습니다. 다른 이미지로 다시 시도해 주세요.", true);
+    } finally {
+      busy = false;
+    }
+  });
+
+  removeBtn.addEventListener("click", () => {
+    current = "";
+    input.value = "";
+    paint();
+    setStatus("");
+    if (typeof opts.onChange === "function") opts.onChange(current);
+  });
+
+  paint();
+  if (current) setStatus("저장된 사진");
+  return {
+    get() { return current; },
+    set(v) {
+      current = v && /^data:image\//.test(v) ? v : "";
+      paint();
+      if (current) setStatus("저장된 사진"); else setStatus("");
+    }
+  };
+}
+
+function memberPhotoThumb(u, cls) {
+  const name = (u && u.name) || "";
+  const photo = u && typeof u.photo === "string" ? u.photo : "";
+  if (/^data:image\//.test(photo)) {
+    return h("span", { class: cls + " has-photo" },
+      h("img", { src: photo, alt: (name || "회원") + " 프로필 사진", loading: "lazy" }));
+  }
+  return h("span", { class: cls, "aria-hidden": "true" }, (name.trim().charAt(0) || "K"));
+}
+
 let toastTimer = null;
 function toast(msg) {
   let el = $("memberToast");
@@ -167,6 +409,8 @@ const state = {
   activeTab: null,
   pendingSignup: false
 };
+let signupTeamCtrl = null, signupPhotoCtrl = null;
+let onboardTeamCtrl = null, onboardPhotoCtrl = null;
 
 const views = {
   loading: $("loadingView"),
@@ -283,11 +527,22 @@ async function handleSignup(e) {
   if (password.length < 6) { showAuthMsg("비밀번호는 6자 이상이어야 합니다."); return; }
 
   let instrument = "";
-  let team = "";
+  let teams = [];
+  let bio = "";
+  let photo = "";
   if (type === "musician") {
     instrument = $("suInstrument").value.trim();
-    team = $("suTeam").value;
     if (!instrument) { showAuthMsg("파트 · 악기를 입력해 주세요."); return; }
+    teams = signupTeamCtrl ? signupTeamCtrl.get() : [];
+    if (teams.length < TEAM_MIN) {
+      showAuthMsg("소속 팀을 1개 이상 선택해 주세요.");
+      const box = $("suTeamChips");
+      if (box && box.scrollIntoView) box.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    if (teams.length > TEAM_MAX) { showAuthMsg("소속 팀은 최대 2개까지 선택할 수 있습니다."); return; }
+    bio = $("suBio").value.trim();
+    photo = signupPhotoCtrl ? signupPhotoCtrl.get() : "";
   }
 
   state.pendingSignup = true;
@@ -304,8 +559,10 @@ async function handleSignup(e) {
     };
     if (type === "musician") {
       data.instrument = instrument;
-      data.team = team;
-      data.bio = "";
+      data.teams = teams;
+      data.team = teams.join(", ");
+      data.bio = bio;
+      if (photo) data.photo = photo;
     } else {
       data.notify = $("suNotify").checked;
     }
@@ -358,6 +615,10 @@ function showOnboarding(user) {
   showView("onboard");
   $("onboardEmail").textContent = (user.displayName ? user.displayName + " · " : "") + (user.email || "");
   $("obName").value = user.displayName || "";
+  $("obInstrument").value = "";
+  $("obBio").value = "";
+  if (onboardTeamCtrl) onboardTeamCtrl.set([]);
+  if (onboardPhotoCtrl) onboardPhotoCtrl.set("");
   syncOnboardType();
   clear($("onboardMsg"));
   $("onboardMsg").hidden = true;
@@ -383,9 +644,15 @@ async function handleOnboard(e) {
   if (type === "musician") {
     const instrument = $("obInstrument").value.trim();
     if (!instrument) { msg.hidden = false; msg.textContent = "파트 · 악기를 입력해 주세요."; return; }
+    const teams = onboardTeamCtrl ? onboardTeamCtrl.get() : [];
+    if (teams.length < TEAM_MIN) { msg.hidden = false; msg.textContent = "소속 팀을 1개 이상 선택해 주세요."; return; }
+    if (teams.length > TEAM_MAX) { msg.hidden = false; msg.textContent = "소속 팀은 최대 2개까지 선택할 수 있습니다."; return; }
     data.instrument = instrument;
-    data.team = $("obTeam").value;
-    data.bio = "";
+    data.teams = teams;
+    data.team = teams.join(", ");
+    data.bio = $("obBio").value.trim();
+    const photo = onboardPhotoCtrl ? onboardPhotoCtrl.get() : "";
+    if (photo) data.photo = photo;
   } else {
     data.notify = $("obNotify").checked;
   }
@@ -486,7 +753,15 @@ function renderApp() {
   const displayName = p.name || (user && user.displayName) || "회원";
   $("memberName").textContent = displayName;
   $("memberRole").textContent = ROLE_LABEL[p.role] || p.role;
-  $("memberAvatar").textContent = (displayName || "K").trim().charAt(0);
+  const avatar = $("memberAvatar");
+  clear(avatar);
+  if (typeof p.photo === "string" && /^data:image\//.test(p.photo)) {
+    avatar.classList.add("has-photo");
+    avatar.appendChild(h("img", { src: p.photo, alt: "" }));
+  } else {
+    avatar.classList.remove("has-photo");
+    avatar.textContent = (displayName || "K").trim().charAt(0);
+  }
 
   const banner = $("roleBanner");
   clear(banner);
@@ -567,19 +842,14 @@ async function renderNoticesPanel(panel) {
 /* ---------------------------------------------------------------------------
    Profile
    --------------------------------------------------------------------------- */
-function teamSelect(current) {
-  const sel = h("select", { id: "pfTeam" });
-  const teams = TEAMS.slice();
-  if (current && !teams.includes(current)) teams.push(current);
-  teams.forEach(t => sel.appendChild(h("option", { value: t, selected: t === current }, t)));
-  return sel;
-}
-
 function renderProfilePanel(panel) {
   const p = state.profile;
+  const isMusicianRole = p.role === "musician" || p.role === "musician_pending";
+  let profilePhotoCtrl = null, profileTeamCtrl = null, profileTeamBox = null;
+
   panel.appendChild(h("div", { class: "panel-head" },
     h("h2", { class: "panel-title" }, "내 프로필"),
-    h("p", { class: "panel-sub" }, "회원 정보를 확인하고 수정할 수 있습니다.")
+    h("p", { class: "panel-sub" }, "회원 정보와 프로필 사진·연주 프로필을 확인하고 수정할 수 있습니다.")
   ));
 
   const form = h("form", { class: "card form-grid", novalidate: true });
@@ -588,6 +858,16 @@ function renderProfilePanel(panel) {
     h("label", null, "이메일"),
     h("input", { type: "email", value: p.email || "", readonly: true })
   ));
+
+  if (isMusicianRole) {
+    const photoBox = h("div", { class: "photo-picker" });
+    form.appendChild(h("div", { class: "field" },
+      h("span", { class: "field-label" }, "프로필 사진"),
+      photoBox
+    ));
+    profilePhotoCtrl = createPhotoPicker(photoBox, { initial: p.photo || "", alt: "내 프로필 사진" });
+  }
+
   form.appendChild(h("div", { class: "field" },
     h("label", { for: "pfName" }, "이름"),
     h("input", { id: "pfName", type: "text", maxlength: "40", value: p.name || "", required: true })
@@ -602,21 +882,31 @@ function renderProfilePanel(panel) {
     ));
   }
 
-  if (p.role === "musician" || p.role === "musician_pending") {
-    const row = h("div", { class: "field-row" });
-    row.appendChild(h("div", { class: "field" },
+  if (isMusicianRole) {
+    form.appendChild(h("div", { class: "field" },
       h("label", { for: "pfInstrument" }, "파트 · 악기"),
       h("input", { id: "pfInstrument", type: "text", maxlength: "40", value: p.instrument || "", placeholder: "예: 테너 색소폰" })
     ));
-    const teamField = h("div", { class: "field" },
-      h("label", { for: "pfTeam" }, "소속 팀"),
-      teamSelect(p.team || TEAMS[0])
-    );
-    row.appendChild(teamField);
-    form.appendChild(row);
+
+    const legacyTeams = userTeams(p).filter(t => !MEMBER_TEAMS.includes(t));
+    profileTeamBox = h("div", { class: "team-chips", role: "group", "aria-label": "소속 팀 선택 (최소 1개, 최대 2개)" });
+    const teamHint = h("p", { class: "field-hint", "aria-live": "polite" });
     form.appendChild(h("div", { class: "field" },
-      h("label", { for: "pfBio" }, "연주 경력 · 자기소개"),
-      h("textarea", { id: "pfBio", maxlength: "1200", placeholder: "연주 경력, 다룬 악기, 하고 싶은 말을 자유롭게 적어 주세요." }, p.bio || "")
+      h("span", { class: "field-label" }, "소속 팀 ", h("em", null, "1~2개 선택")),
+      profileTeamBox,
+      teamHint,
+      legacyTeams.length
+        ? h("p", { class: "field-hint" }, "이전에 입력된 소속 팀: " + legacyTeams.join(", ") + " — 위 5개 팀 중에서 다시 선택해 주세요.")
+        : null
+    ));
+    profileTeamCtrl = createTeamChips(profileTeamBox, {
+      initial: initialMemberTeams(p),
+      hint: teamHint
+    });
+
+    form.appendChild(h("div", { class: "field" },
+      h("label", { for: "pfBio" }, "연주 프로필"),
+      h("textarea", { id: "pfBio", maxlength: "1200", placeholder: "주요 활동·경력·소개를 적어 주세요. 예: 서울재즈빅밴드 테너 색소폰, ○○ 공연·녹음 참여" }, p.bio || "")
     ));
   }
 
@@ -627,12 +917,26 @@ function renderProfilePanel(panel) {
 
   form.addEventListener("submit", async e => {
     e.preventDefault();
+    const hint = $("pfHint");
+    if (hint) hint.textContent = "";
     const data = { name: $("pfName").value.trim() || p.name, updatedAt: serverTimestamp() };
     if (p.role === "fan") data.notify = $("pfNotify").checked;
-    if (p.role === "musician" || p.role === "musician_pending") {
+    if (isMusicianRole) {
+      const teams = profileTeamCtrl ? profileTeamCtrl.get() : [];
+      if (teams.length < TEAM_MIN) {
+        if (hint) hint.textContent = "소속 팀을 1개 이상 선택해 주세요.";
+        if (profileTeamBox && profileTeamBox.scrollIntoView) profileTeamBox.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
+      if (teams.length > TEAM_MAX) {
+        if (hint) hint.textContent = "소속 팀은 최대 2개까지 선택할 수 있습니다.";
+        return;
+      }
       data.instrument = $("pfInstrument").value.trim();
-      data.team = $("pfTeam").value;
+      data.teams = teams;
+      data.team = teams.join(", ");
       data.bio = $("pfBio").value.trim();
+      data.photo = profilePhotoCtrl ? profilePhotoCtrl.get() : "";
     }
     try {
       await updateDoc(doc(db, "users", state.user.uid), data);
@@ -645,7 +949,7 @@ function renderProfilePanel(panel) {
       }
     } catch (err) {
       console.warn("profile save", err);
-      $("pfHint").textContent = "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      if (hint) hint.textContent = "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
     }
   });
 
@@ -913,6 +1217,29 @@ async function renderAttendancePanel(panel) {
 /* ---------------------------------------------------------------------------
    Admin (김남균 단장)
    --------------------------------------------------------------------------- */
+function adminMemberRow(u, opts) {
+  const teams = userTeams(u);
+  const metaParts = [u.instrument || "파트 미입력", u.email || ""].filter(Boolean);
+  const dateStr = fmtDate(opts.date);
+  if (dateStr) metaParts.push((opts.dateLabel || "") + " " + dateStr);
+  return h("div", { class: "member-row" },
+    h("div", { class: "member-row-main member-row-main--profile" },
+      memberPhotoThumb(u, "member-thumb"),
+      h("div", { class: "member-row-text" },
+        h("p", { class: "member-row-name" }, u.name || "(이름 없음)"),
+        teams.length
+          ? h("span", { class: "member-row-teams" }, ...teams.map(t => h("span", { class: "tag" }, t)))
+          : h("span", { class: "member-row-teams" }, h("span", { class: "tag tag--soft" }, "소속 팀 미입력")),
+        h("p", { class: "member-row-meta" }, metaParts.join(" · ")),
+        u.bio
+          ? h("p", { class: "member-row-bio" }, h("b", null, "연주 프로필"), u.bio)
+          : h("p", { class: "member-row-bio is-empty" }, "연주 프로필 미입력")
+      )
+    ),
+    h("div", { class: "member-row-actions" }, opts.actions)
+  );
+}
+
 async function renderAdminMembers(panel) {
   panel.appendChild(h("div", { class: "panel-head" },
     h("h2", { class: "panel-title" }, "뮤지션 승인 · 회원"),
@@ -945,14 +1272,9 @@ async function renderAdminMembers(panel) {
     clear(pendingList);
     if (!pending.length) pendingList.appendChild(h("p", { class: "empty" }, "승인 대기 중인 신청이 없습니다."));
     pending.forEach(u => {
-      pendingList.appendChild(h("div", { class: "member-row" },
-        h("div", { class: "member-row-main" },
-          h("p", { class: "member-row-name" }, u.name || "(이름 없음)"),
-          h("p", { class: "member-row-meta" },
-            [u.instrument, u.team].filter(Boolean).join(" · "),
-            " · ", u.email || "", " · ", fmtDate(u.createdAt))
-        ),
-        h("div", { class: "member-row-actions" },
+      pendingList.appendChild(adminMemberRow(u, {
+        date: u.createdAt, dateLabel: "신청",
+        actions: [
           h("button", {
             type: "button", class: "btn btn--brass btn--sm",
             onclick: async () => {
@@ -974,21 +1296,16 @@ async function renderAdminMembers(panel) {
               } catch (err) { console.warn(err); toast("처리하지 못했습니다."); }
             }
           }, "거절")
-        )
-      ));
+        ]
+      }));
     });
 
     clear(musList);
     if (!musicians.length) musList.appendChild(h("p", { class: "empty" }, "아직 승인된 뮤지션이 없습니다."));
     musicians.forEach(u => {
-      musList.appendChild(h("div", { class: "member-row" },
-        h("div", { class: "member-row-main" },
-          h("p", { class: "member-row-name" }, u.name || "(이름 없음)"),
-          h("p", { class: "member-row-meta" },
-            [u.instrument, u.team].filter(Boolean).join(" · "),
-            " · ", u.email || "", " · 승인 ", fmtDate(u.approvedAt))
-        ),
-        h("div", { class: "member-row-actions" },
+      musList.appendChild(adminMemberRow(u, {
+        date: u.approvedAt, dateLabel: "승인",
+        actions: [
           h("button", {
             type: "button", class: "btn btn--outline-dark btn--sm",
             onclick: async () => {
@@ -1000,8 +1317,8 @@ async function renderAdminMembers(panel) {
               } catch (err) { console.warn(err); toast("처리하지 못했습니다."); }
             }
           }, "승인 취소")
-        )
-      ));
+        ]
+      }));
     });
 
     clear(fanList);
@@ -1099,7 +1416,7 @@ async function renderAdminResources(panel) {
     h("option", { value: "schedule" }, "일정 · 콜타임"),
     h("option", { value: "resource" }, "악보 · 연습 음원"));
   const teamSel = h("select", { id: "resTeam" });
-  TEAMS.forEach(t => teamSel.appendChild(h("option", { value: t }, t)));
+  RESOURCE_TEAMS.forEach(t => teamSel.appendChild(h("option", { value: t }, t)));
 
   const schedFields = h("div", { class: "form-grid" },
     h("div", { class: "field-row" },
@@ -1253,6 +1570,12 @@ function init() {
   });
   document.querySelectorAll('input[name="signupType"]').forEach(r => r.addEventListener("change", syncSignupType));
   document.querySelectorAll('input[name="onboardType"]').forEach(r => r.addEventListener("change", syncOnboardType));
+
+  // 소속 팀 선택(5개 중 1~2개)과 프로필 사진 선택기 — 가입·온보딩 폼에 미리 붙여 둔다
+  signupTeamCtrl = createTeamChips($("suTeamChips"), { hint: $("suTeamHint") });
+  signupPhotoCtrl = createPhotoPicker($("suPhotoPicker"), { alt: "가입 프로필 사진" });
+  onboardTeamCtrl = createTeamChips($("obTeamChips"), { hint: $("obTeamHint") });
+  onboardPhotoCtrl = createPhotoPicker($("obPhotoPicker"), { alt: "가입 프로필 사진" });
 
   $("loginForm").addEventListener("submit", handleLogin);
   $("signupForm").addEventListener("submit", handleSignup);
