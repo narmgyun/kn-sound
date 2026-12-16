@@ -1,0 +1,1262 @@
+/* KN Sound — Member portal (Firebase Auth + Cloud Firestore, Spark free tier)
+   팬(Fan) / 소속 뮤지션(Musician, 승인제) / 관리자(김남균 단장, narmgyun@gmail.com) */
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, updateProfile, sendPasswordResetEmail, GoogleAuthProvider, signInWithRedirect,
+  getRedirectResult, setPersistence, browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection,
+  query, where, getDocs, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ---------------------------------------------------------------------------
+   Config (Firebase 웹 앱 설정 — 클라이언트 공개용 값)
+   --------------------------------------------------------------------------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyBoqzFbCsvOasLA8St7MYJMNlBFG9KIjMI",
+  authDomain: "kn-sound-web.firebaseapp.com",
+  projectId: "kn-sound-web",
+  storageBucket: "kn-sound-web.firebasestorage.app",
+  messagingSenderId: "667422764351",
+  appId: "1:667422764351:web:d3af99c9d930bac135378a"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const ADMIN_EMAIL = "narmgyun@gmail.com";
+const TEAMS = [
+  "서울재즈빅밴드",
+  "서울청소년 빅밴드",
+  "서울 아마추어 팝스 오케스트라",
+  "서울 시니어 빅밴드",
+  "기타"
+];
+const ROLE_LABEL = {
+  fan: "Fan · 팬",
+  musician_pending: "Musician · 승인 대기",
+  musician: "Musician · 소속 뮤지션",
+  admin: "Admin · 단장"
+};
+const NOTICE_CATEGORIES = ["우선 예매", "팬 초대", "미공개 소식", "일반 소식"];
+const ATT_STATUS = { attend: "참석", absent: "불참", substitute: "대타 요청" };
+
+/* Seed schedule for the three ensembles (초기 일정) */
+const SEED_SCHEDULES = [
+  {
+    title: "서울재즈빅밴드 정기 연습",
+    team: "서울재즈빅밴드",
+    when: "매주 화요일 19:30 – 21:30",
+    callTime: "19:30",
+    place: "",
+    note: "주간 정기 합주."
+  },
+  {
+    title: "서울청소년 빅밴드 정기 합주",
+    team: "서울청소년 빅밴드",
+    when: "매주 수요일 19:30 – 21:30",
+    callTime: "19:30",
+    place: "서울 목동 인근",
+    note: "중학생 ~ 대학생 단원 합주."
+  },
+  {
+    title: "서울 아마추어 팝스 오케스트라 합주",
+    team: "서울 아마추어 팝스 오케스트라",
+    when: "매주 목요일 19:30 – 21:30",
+    callTime: "19:30",
+    place: "이종우음악연습실 · 서울 양천구 오목로56길 10 지하1층",
+    note: "주 1회 합주 · 정기연주회 무대."
+  }
+];
+
+/* ---------------------------------------------------------------------------
+   Tiny DOM helpers
+   --------------------------------------------------------------------------- */
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "value") el.value = v;
+      else if (k === "checked") el.checked = !!v;
+      else if (k === "selected") el.selected = !!v;
+      else if (k === "hidden") el.hidden = !!v;
+      else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+function $(id) { return document.getElementById(id); }
+
+function fmtDate(ts) {
+  try {
+    if (!ts) return "";
+    const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  } catch { return ""; }
+}
+
+function byCreatedDesc(a, b) {
+  const av = a.createdAt && typeof a.createdAt.toMillis === "function" ? a.createdAt.toMillis() : 0;
+  const bv = b.createdAt && typeof b.createdAt.toMillis === "function" ? b.createdAt.toMillis() : 0;
+  return bv - av;
+}
+
+function safeUrl(url) {
+  try {
+    const u = new URL(String(url).trim());
+    return (u.protocol === "http:" || u.protocol === "https:") ? u.href : null;
+  } catch { return null; }
+}
+
+let toastTimer = null;
+function toast(msg) {
+  let el = $("memberToast");
+  if (!el) {
+    el = h("div", { id: "memberToast", class: "toast", role: "status", "aria-live": "polite" });
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add("is-show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("is-show"), 2600);
+}
+
+function authErrorText(err) {
+  const code = err && err.code ? err.code : "";
+  const map = {
+    "auth/email-already-in-use": "이미 가입된 이메일입니다. 로그인하시거나 비밀번호를 재설정해 주세요.",
+    "auth/invalid-email": "이메일 형식이 올바르지 않습니다.",
+    "auth/weak-password": "비밀번호는 6자 이상이어야 합니다.",
+    "auth/missing-password": "비밀번호를 입력해 주세요.",
+    "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다.",
+    "auth/wrong-password": "이메일 또는 비밀번호가 올바르지 않습니다.",
+    "auth/user-not-found": "등록되지 않은 이메일입니다.",
+    "auth/too-many-requests": "시도가 많아 잠시 제한되었습니다. 잠시 후 다시 시도해 주세요.",
+    "auth/network-request-failed": "네트워크 연결을 확인해 주세요.",
+    "auth/unauthorized-domain": "이 도메인은 승인되어 있지 않습니다.",
+    "auth/operation-not-allowed": "이 로그인 방법이 사용 설정되어 있지 않습니다.",
+    "auth/popup-blocked": "팝업이 차단되었습니다. 다시 시도해 주세요.",
+    "auth/account-exists-with-different-credential": "같은 이메일의 다른 로그인 방법이 있습니다. 이메일·비밀번호로 로그인해 주세요."
+  };
+  return map[code] || ("문제가 생겼습니다. 잠시 후 다시 시도해 주세요. (" + (code || "unknown") + ")");
+}
+
+/* ---------------------------------------------------------------------------
+   State
+   --------------------------------------------------------------------------- */
+const state = {
+  user: null,       // Firebase auth user
+  profile: null,    // users/{uid} document data (+ id)
+  tabs: [],
+  activeTab: null,
+  pendingSignup: false
+};
+
+const views = {
+  loading: $("loadingView"),
+  auth: $("authView"),
+  onboard: $("onboardView"),
+  app: $("appView"),
+  publicThoughts: $("publicThoughts")
+};
+
+function showView(name) {
+  views.loading.hidden = name !== "loading";
+  views.auth.hidden = name !== "auth";
+  views.onboard.hidden = name !== "onboard";
+  views.app.hidden = name !== "app";
+  views.publicThoughts.hidden = name === "app" || name === "loading" ? true : false;
+}
+
+/* ---------------------------------------------------------------------------
+   Data helpers
+   --------------------------------------------------------------------------- */
+async function loadProfile(uid) {
+  for (let i = 0; i < 4; i++) {
+    try {
+      const snap = await getDoc(doc(db, "users", uid));
+      if (snap.exists()) return Object.assign({ id: snap.id }, snap.data());
+    } catch (e) { console.warn("profile load", e); }
+    await new Promise(r => setTimeout(r, 350));
+  }
+  return null;
+}
+
+async function fetchCollection(name, filters) {
+  try {
+    const col = collection(db, name);
+    const q = filters && filters.length ? query(col, ...filters.map(f => where(f[0], f[1], f[2]))) : col;
+    const snap = await getDocs(q);
+    const list = [];
+    snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data())));
+    return list;
+  } catch (e) {
+    console.warn("fetch " + name, e);
+    return [];
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Auth views (signed out)
+   --------------------------------------------------------------------------- */
+function showAuthMsg(text, ok) {
+  const el = $("authMsg");
+  if (!el) return;
+  if (!text) { el.hidden = true; el.textContent = ""; return; }
+  el.hidden = false;
+  el.textContent = text;
+  el.classList.toggle("is-ok", !!ok);
+}
+
+function setAuthTab(name) {
+  document.querySelectorAll(".auth-tab").forEach(btn => {
+    const active = btn.dataset.authtab === name;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  $("loginForm").hidden = name !== "login";
+  $("signupForm").hidden = name !== "signup";
+  showAuthMsg("");
+}
+
+function syncSignupType() {
+  const type = document.querySelector('input[name="signupType"]:checked');
+  const isMusician = type && type.value === "musician";
+  $("musicianFields").hidden = !isMusician;
+  $("fanFields").hidden = isMusician;
+}
+
+function syncOnboardType() {
+  const type = document.querySelector('input[name="onboardType"]:checked');
+  const isMusician = type && type.value === "musician";
+  $("obMusicianFields").hidden = !isMusician;
+  $("obFanFields").hidden = isMusician;
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  showAuthMsg("");
+  const email = $("liEmail").value.trim();
+  const password = $("liPassword").value;
+  if (!email || !password) { showAuthMsg("이메일과 비밀번호를 입력해 주세요."); return; }
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (err) {
+    showAuthMsg(authErrorText(err));
+  }
+}
+
+async function handleSignup(e) {
+  e.preventDefault();
+  showAuthMsg("");
+  const typeEl = document.querySelector('input[name="signupType"]:checked');
+  const type = typeEl ? typeEl.value : "fan";
+  const name = $("suName").value.trim();
+  const email = $("suEmail").value.trim();
+  const password = $("suPassword").value;
+
+  if (!name) { showAuthMsg("이름을 입력해 주세요."); return; }
+  if (!email || !email.includes("@")) { showAuthMsg("이메일을 확인해 주세요."); return; }
+  if (password.length < 6) { showAuthMsg("비밀번호는 6자 이상이어야 합니다."); return; }
+
+  let instrument = "";
+  let team = "";
+  if (type === "musician") {
+    instrument = $("suInstrument").value.trim();
+    team = $("suTeam").value;
+    if (!instrument) { showAuthMsg("파트 · 악기를 입력해 주세요."); return; }
+  }
+
+  state.pendingSignup = true;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    const user = cred.user;
+    try { await updateProfile(user, { displayName: name }); } catch (e) { /* optional */ }
+
+    const data = {
+      email: user.email,
+      name: name,
+      role: type === "musician" ? "musician_pending" : "fan",
+      createdAt: serverTimestamp()
+    };
+    if (type === "musician") {
+      data.instrument = instrument;
+      data.team = team;
+      data.bio = "";
+    } else {
+      data.notify = $("suNotify").checked;
+    }
+    await setDoc(doc(db, "users", user.uid), data);
+    state.pendingSignup = false;
+    await boot(user);
+  } catch (err) {
+    state.pendingSignup = false;
+    if (auth.currentUser) { await boot(auth.currentUser); return; }
+    showAuthMsg(authErrorText(err));
+  }
+}
+
+async function handleGoogle() {
+  showAuthMsg("");
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  try {
+    await signInWithRedirect(auth, provider);
+  } catch (err) {
+    showAuthMsg(authErrorText(err));
+  }
+}
+
+async function handleReset() {
+  showAuthMsg("");
+  const email = $("liEmail").value.trim();
+  if (!email) { showAuthMsg("비밀번호를 재설정할 이메일을 위 칸에 먼저 입력해 주세요."); return; }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    showAuthMsg("비밀번호 재설정 메일을 " + email + " 로 보냈습니다. 메일함을 확인해 주세요.", true);
+  } catch (err) {
+    showAuthMsg(authErrorText(err));
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Onboarding (Google 첫 로그인 — 프로필 문서가 없을 때)
+   --------------------------------------------------------------------------- */
+function showOnboarding(user) {
+  showView("onboard");
+  $("onboardEmail").textContent = (user.displayName ? user.displayName + " · " : "") + (user.email || "");
+  $("obName").value = user.displayName || "";
+  syncOnboardType();
+  clear($("onboardMsg"));
+  $("onboardMsg").hidden = true;
+}
+
+async function handleOnboard(e) {
+  e.preventDefault();
+  if (!state.user) return;
+  const typeEl = document.querySelector('input[name="onboardType"]:checked');
+  const type = typeEl ? typeEl.value : "fan";
+  const name = $("obName").value.trim();
+  const msg = $("onboardMsg");
+  msg.hidden = true;
+
+  if (!name) { msg.hidden = false; msg.textContent = "이름을 입력해 주세요."; return; }
+  const user = state.user;
+  const data = {
+    email: user.email,
+    name: name,
+    role: type === "musician" ? "musician_pending" : "fan",
+    createdAt: serverTimestamp()
+  };
+  if (type === "musician") {
+    const instrument = $("obInstrument").value.trim();
+    if (!instrument) { msg.hidden = false; msg.textContent = "파트 · 악기를 입력해 주세요."; return; }
+    data.instrument = instrument;
+    data.team = $("obTeam").value;
+    data.bio = "";
+  } else {
+    data.notify = $("obNotify").checked;
+  }
+  try {
+    await setDoc(doc(db, "users", user.uid), data);
+    await boot(user);
+  } catch (err) {
+    msg.hidden = false;
+    msg.textContent = authErrorText(err);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Boot after auth state
+   --------------------------------------------------------------------------- */
+async function boot(user) {
+  state.user = user;
+  state.profile = null;
+
+  if (!user) {
+    showView("auth");
+    loadPublicThoughts();
+    return;
+  }
+
+  let profile = await loadProfile(user.uid);
+
+  // 관리자(김남균 단장)는 Google 로그인 시 admin 프로필을 자동 생성
+  if (!profile && user.email === ADMIN_EMAIL && user.emailVerified) {
+    try {
+      await setDoc(doc(db, "users", user.uid), {
+        email: user.email,
+        name: user.displayName || "김남균",
+        role: "admin",
+        createdAt: serverTimestamp()
+      });
+      profile = await loadProfile(user.uid);
+    } catch (e) { console.warn("admin profile create", e); }
+  }
+
+  if (!profile) {
+    state.pendingSignup = false;
+    showOnboarding(user);
+    return;
+  }
+
+  state.profile = profile;
+  state.pendingSignup = false;
+  renderApp();
+}
+
+function logout() {
+  signOut(auth).catch(e => console.warn("logout", e));
+}
+
+/* ---------------------------------------------------------------------------
+   App shell
+   --------------------------------------------------------------------------- */
+function setTabs(tabs) {
+  state.tabs = tabs;
+  state.activeTab = tabs.length ? tabs[0].id : null;
+  renderTabs();
+  renderActiveTab();
+}
+
+function renderTabs() {
+  const nav = $("memberTabs");
+  clear(nav);
+  state.tabs.forEach(tab => {
+    nav.appendChild(h("button", {
+      type: "button",
+      class: "member-tab" + (state.activeTab === tab.id ? " is-active" : ""),
+      "data-tab": tab.id,
+      "aria-selected": state.activeTab === tab.id ? "true" : "false",
+      onclick: () => { state.activeTab = tab.id; renderTabs(); renderActiveTab(); }
+    }, tab.label));
+  });
+}
+
+function renderActiveTab() {
+  const panel = $("memberPanels");
+  clear(panel);
+  const tab = state.tabs.find(t => t.id === state.activeTab);
+  if (!tab) return;
+  tab.render(panel);
+}
+
+function renderApp() {
+  const p = state.profile;
+  const user = state.user;
+  showView("app");
+
+  const displayName = p.name || (user && user.displayName) || "회원";
+  $("memberName").textContent = displayName;
+  $("memberRole").textContent = ROLE_LABEL[p.role] || p.role;
+  $("memberAvatar").textContent = (displayName || "K").trim().charAt(0);
+
+  const banner = $("roleBanner");
+  clear(banner);
+
+  if (p.role === "musician_pending") {
+    banner.appendChild(h("div", { class: "member-banner" },
+      h("strong", null, "승인 대기 중입니다"),
+      "소속 뮤지션 가입 신청이 접수되었습니다. 김남균 단장님이 승인하면 팀별 일정·콜타임, 악보·연습 음원, 참석·대타 체크와 뮤지션 「내 생각 남기기」가 열립니다."
+    ));
+  } else if (p.role === "fan" && !p.notify) {
+    banner.appendChild(h("div", { class: "member-banner" },
+      h("strong", null, "소식 알림이 꺼져 있습니다"),
+      "「내 프로필」에서 공연 소식 · 《재즈 산책》 새 영상 알림을 켤 수 있습니다."
+    ));
+  }
+
+  if (p.role === "admin") {
+    setTabs([
+      { id: "admin-members", label: "승인 · 회원", render: renderAdminMembers },
+      { id: "admin-notices", label: "팬 공지", render: renderAdminNotices },
+      { id: "admin-resources", label: "뮤지션 자료", render: renderAdminResources },
+      { id: "admin-thoughts", label: "생각 게시판", render: renderAdminThoughts }
+    ]);
+  } else if (p.role === "musician") {
+    setTabs([
+      { id: "schedule", label: "일정 · 콜타임", render: renderSchedulePanel },
+      { id: "resources", label: "악보 · 연습 음원", render: renderResourcesPanel },
+      { id: "attendance", label: "참석 · 대타", render: renderAttendancePanel },
+      { id: "thoughts", label: "내 생각 남기기", render: el => renderThoughtPanel(el, "musician") },
+      { id: "profile", label: "내 프로필", render: renderProfilePanel }
+    ]);
+  } else if (p.role === "fan") {
+    setTabs([
+      { id: "notices", label: "소식 · 공지", render: renderNoticesPanel },
+      { id: "thoughts", label: "내 생각 남기기", render: el => renderThoughtPanel(el, "fan") },
+      { id: "profile", label: "내 프로필", render: renderProfilePanel }
+    ]);
+  } else {
+    // musician_pending — 프로필만
+    setTabs([
+      { id: "profile", label: "내 정보", render: renderProfilePanel }
+    ]);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Fan: notices
+   --------------------------------------------------------------------------- */
+async function renderNoticesPanel(panel) {
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, "공연 소식 · 팬 공지"),
+    h("p", { class: "panel-sub" }, "공연 우선 예매 안내, 팬 초대, 미공개 소식이 이곳에 올라옵니다.")
+  ));
+  const list = h("div", { class: "item-list" }, h("p", { class: "empty" }, "불러오는 중…"));
+  panel.appendChild(list);
+
+  const items = (await fetchCollection("fan_notices")).sort(byCreatedDesc);
+  clear(list);
+  if (!items.length) {
+    list.appendChild(h("p", { class: "empty" }, "아직 팬 공지는 없습니다. 새 소식이 올라오면 이곳에 보입니다."));
+    return;
+  }
+  items.forEach(n => {
+    const head = h("div", { class: "item-head" },
+      n.category ? h("span", { class: "tag" }, n.category) : null,
+      h("h3", { class: "item-title" }, n.title || "공지"),
+      h("span", { class: "item-meta" }, fmtDate(n.createdAt))
+    );
+    const body = n.body ? h("p", { class: "item-body" }, n.body) : null;
+    const link = safeUrl(n.link);
+    const foot = link ? h("div", { class: "item-foot" },
+      h("a", { class: "item-link", href: link, target: "_blank", rel: "noopener" }, "자세히 보기 ↗")
+    ) : null;
+    list.appendChild(h("article", { class: "item" }, head, body, foot));
+  });
+}
+
+/* ---------------------------------------------------------------------------
+   Profile
+   --------------------------------------------------------------------------- */
+function teamSelect(current) {
+  const sel = h("select", { id: "pfTeam" });
+  const teams = TEAMS.slice();
+  if (current && !teams.includes(current)) teams.push(current);
+  teams.forEach(t => sel.appendChild(h("option", { value: t, selected: t === current }, t)));
+  return sel;
+}
+
+function renderProfilePanel(panel) {
+  const p = state.profile;
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, "내 프로필"),
+    h("p", { class: "panel-sub" }, "회원 정보를 확인하고 수정할 수 있습니다.")
+  ));
+
+  const form = h("form", { class: "card form-grid", novalidate: true });
+  form.appendChild(h("p", { class: "card-title" }, "Account"));
+  form.appendChild(h("div", { class: "field" },
+    h("label", null, "이메일"),
+    h("input", { type: "email", value: p.email || "", readonly: true })
+  ));
+  form.appendChild(h("div", { class: "field" },
+    h("label", { for: "pfName" }, "이름"),
+    h("input", { id: "pfName", type: "text", maxlength: "40", value: p.name || "", required: true })
+  ));
+
+  if (p.role === "fan") {
+    form.appendChild(h("div", { class: "opt-fields" },
+      h("label", { class: "check-line" },
+        h("input", { type: "checkbox", id: "pfNotify", checked: !!p.notify }),
+        h("span", null, "공연 소식 · 《재즈 산책》 새 영상 알림을 이메일로 받겠습니다")
+      )
+    ));
+  }
+
+  if (p.role === "musician" || p.role === "musician_pending") {
+    const row = h("div", { class: "field-row" });
+    row.appendChild(h("div", { class: "field" },
+      h("label", { for: "pfInstrument" }, "파트 · 악기"),
+      h("input", { id: "pfInstrument", type: "text", maxlength: "40", value: p.instrument || "", placeholder: "예: 테너 색소폰" })
+    ));
+    const teamField = h("div", { class: "field" },
+      h("label", { for: "pfTeam" }, "소속 팀"),
+      teamSelect(p.team || TEAMS[0])
+    );
+    row.appendChild(teamField);
+    form.appendChild(row);
+    form.appendChild(h("div", { class: "field" },
+      h("label", { for: "pfBio" }, "연주 경력 · 자기소개"),
+      h("textarea", { id: "pfBio", maxlength: "1200", placeholder: "연주 경력, 다룬 악기, 하고 싶은 말을 자유롭게 적어 주세요." }, p.bio || "")
+    ));
+  }
+
+  form.appendChild(h("div", { class: "form-actions" },
+    h("button", { type: "submit", class: "btn btn--brass btn--sm" }, "저장"),
+    h("span", { class: "field-hint", id: "pfHint" })
+  ));
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const data = { name: $("pfName").value.trim() || p.name, updatedAt: serverTimestamp() };
+    if (p.role === "fan") data.notify = $("pfNotify").checked;
+    if (p.role === "musician" || p.role === "musician_pending") {
+      data.instrument = $("pfInstrument").value.trim();
+      data.team = $("pfTeam").value;
+      data.bio = $("pfBio").value.trim();
+    }
+    try {
+      await updateDoc(doc(db, "users", state.user.uid), data);
+      state.profile = Object.assign({}, state.profile, data);
+      const keepTab = state.activeTab;
+      toast("프로필을 저장했습니다.");
+      renderApp();
+      if (state.tabs.some(t => t.id === keepTab)) {
+        state.activeTab = keepTab; renderTabs(); renderActiveTab();
+      }
+    } catch (err) {
+      console.warn("profile save", err);
+      $("pfHint").textContent = "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    }
+  });
+
+  panel.appendChild(form);
+}
+
+/* ---------------------------------------------------------------------------
+   Thoughts (fan / musician spaces)
+   --------------------------------------------------------------------------- */
+function thoughtItem(t, currentUid, onChanged) {
+  const canDelete = t.authorUid === currentUid || (state.profile && state.profile.role === "admin");
+  return h("article", { class: "thought-item" },
+    h("div", { class: "thought-top" },
+      h("span", { class: "thought-author" }, t.authorName || "회원"),
+      h("span", { class: "thought-date" }, fmtDate(t.createdAt))
+    ),
+    h("p", { class: "thought-text" }, t.text || ""),
+    canDelete ? h("div", { class: "thought-foot" },
+      h("button", {
+        type: "button", class: "btn btn--danger btn--sm",
+        onclick: async () => {
+          if (!window.confirm("이 글을 삭제할까요?")) return;
+          try { await deleteDoc(doc(db, "thoughts", t.id)); onChanged && onChanged(); }
+          catch (err) { console.warn(err); toast("삭제하지 못했습니다."); }
+        }
+      }, "삭제")
+    ) : null
+  );
+}
+
+async function renderThoughtPanel(panel, space) {
+  const isMusicianSpace = space === "musician";
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, isMusicianSpace ? "뮤지션 · 내 생각 남기기" : "팬 · 내 생각 남기기"),
+    h("p", { class: "panel-sub" }, isMusicianSpace
+      ? "승인된 소속 뮤지션만 볼 수 있는 공간입니다. 연습·무대·악보에 대한 생각을 나눠 주세요."
+      : "공연을 보고 느낀 점, 좋았던 무대, 바라는 점을 자유롭게 남겨 주세요. 남긴 글은 누구나 볼 수 있습니다.")
+  ));
+
+  const list = h("div", { class: "thought-list" }, h("p", { class: "empty" }, "불러오는 중…"));
+
+  const counter = h("span", { class: "char-count" }, "0 / 2000");
+  const textarea = h("textarea", {
+    id: "thoughtText", maxlength: "2000", required: true,
+    placeholder: isMusicianSpace ? "연습 · 무대 · 편곡에 대한 생각을 적어 주세요." : "공연에서 좋았던 순간을 적어 주세요."
+  });
+  textarea.addEventListener("input", () => { counter.textContent = textarea.value.length + " / 2000"; });
+
+  const form = h("form", { class: "card thought-form", novalidate: true },
+    h("p", { class: "card-title" }, "New Thought"),
+    h("div", { class: "field" }, h("label", { for: "thoughtText" }, "내 생각"), textarea),
+    h("div", { class: "thought-form-foot" }, counter,
+      h("button", { type: "submit", class: "btn btn--brass btn--sm" }, "남기기"))
+  );
+
+  async function refresh() {
+    const items = (await fetchCollection("thoughts", [["space", "==", space]])).sort(byCreatedDesc);
+    clear(list);
+    if (!items.length) {
+      list.appendChild(h("p", { class: "empty" }, isMusicianSpace
+        ? "아직 뮤지션 공간에 남긴 생각이 없습니다. 첫 글을 남겨 보세요."
+        : "아직 남겨진 생각이 없습니다. 첫 생각을 남겨 보세요."));
+      return;
+    }
+    items.forEach(t => list.appendChild(thoughtItem(t, state.user.uid, refresh)));
+  }
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const text = textarea.value.trim();
+    if (!text) { toast("내용을 입력해 주세요."); return; }
+    const p = state.profile;
+    try {
+      await addDoc(collection(db, "thoughts"), {
+        space: space,
+        authorUid: state.user.uid,
+        authorName: p.name || state.user.email,
+        text: text,
+        createdAt: serverTimestamp()
+      });
+      textarea.value = "";
+      counter.textContent = "0 / 2000";
+      toast("남겼습니다.");
+      refresh();
+    } catch (err) {
+      console.warn("thought add", err);
+      toast("등록하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    }
+  });
+
+  panel.appendChild(form);
+  panel.appendChild(list);
+  refresh();
+}
+
+async function loadPublicThoughts() {
+  const list = $("publicThoughtList");
+  if (!list) return;
+  clear(list);
+  const items = (await fetchCollection("thoughts", [["space", "==", "fan"]])).sort(byCreatedDesc).slice(0, 12);
+  if (!items.length) {
+    list.appendChild(h("p", { class: "empty" }, "아직 팬들의 생각이 없습니다. 첫 번째 생각을 남겨 보세요."));
+    return;
+  }
+  items.forEach(t => {
+    list.appendChild(h("article", { class: "thought-item" },
+      h("div", { class: "thought-top" },
+        h("span", { class: "thought-author" }, t.authorName || "팬"),
+        h("span", { class: "thought-date" }, fmtDate(t.createdAt))
+      ),
+      h("p", { class: "thought-text" }, t.text || "")
+    ));
+  });
+}
+
+/* ---------------------------------------------------------------------------
+   Musician: schedule / resources / attendance
+   --------------------------------------------------------------------------- */
+function scheduleCard(s, attendanceStatus, onSave) {
+  const whenParts = [];
+  if (s.when) whenParts.push(h("span", null, h("b", null, "일시"), s.when));
+  if (s.callTime) whenParts.push(h("span", null, h("b", null, "콜타임"), h("span", { class: "sched-call" }, s.callTime)));
+  const current = attendanceStatus ? attendanceStatus.status : "";
+  const btns = h("div", { class: "att-btns" });
+  ["attend", "absent", "substitute"].forEach(st => {
+    btns.appendChild(h("button", {
+      type: "button",
+      class: "att-btn" + (current === st ? " is-active" : ""),
+      "data-status": st,
+      onclick: () => onSave && onSave(st, cardEl)
+    }, ATT_STATUS[st]));
+  });
+  const statusText = h("span", { class: "att-status" },
+    current ? h("span", null, "내 응답: ", h("b", null, ATT_STATUS[current])) : "아직 응답하지 않았습니다.");
+
+  const memoInput = h("input", {
+    class: "inline-input", type: "text", maxlength: "120",
+    placeholder: "메모 (선택) — 예: 20분 늦게 도착, 대타 가능 시간",
+    value: attendanceStatus && attendanceStatus.memo ? attendanceStatus.memo : ""
+  });
+
+  const cardEl = h("article", { class: "sched" },
+    h("div", { class: "sched-head" },
+      h("h3", { class: "item-title" }, s.title || "일정"),
+      s.team ? h("span", { class: "tag" }, s.team) : null
+    ),
+    whenParts.length ? h("p", { class: "sched-when" }, whenParts) : null,
+    s.place ? h("p", { class: "sched-place" }, s.place) : null,
+    s.note ? h("p", { class: "sched-note" }, s.note) : null,
+    onSave ? h("div", null,
+      h("div", { class: "att-row" }, statusText, btns),
+      h("div", { class: "att-memo" }, memoInput)
+    ) : null
+  );
+
+  if (onSave) {
+    cardEl.querySelectorAll(".att-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const memo = memoInput.value.trim();
+        onSave(btn.dataset.status, cardEl, memo);
+      });
+    });
+  }
+  return cardEl;
+}
+
+async function renderSchedulePanel(panel) {
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, "일정 · 콜타임"),
+    h("p", { class: "panel-sub" }, "팀별 연습과 공연 일정, 콜타임을 확인합니다.")
+  ));
+  const list = h("div", { class: "item-list" }, h("p", { class: "empty" }, "불러오는 중…"));
+  panel.appendChild(list);
+
+  const items = (await fetchCollection("musician_resources", [["type", "==", "schedule"]])).sort(byCreatedDesc);
+  clear(list);
+  if (!items.length) {
+    list.appendChild(h("p", { class: "empty" }, "아직 등록된 일정이 없습니다. 단장님이 일정을 올리면 이곳에 보입니다."));
+    return;
+  }
+  items.forEach(s => list.appendChild(scheduleCard(s, null, null)));
+}
+
+async function renderResourcesPanel(panel) {
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, "악보 · 연습 음원"),
+    h("p", { class: "panel-sub" }, "파트별 악보와 연습용 음원 링크가 이곳에 모입니다.")
+  ));
+  const list = h("div", { class: "item-list" }, h("p", { class: "empty" }, "불러오는 중…"));
+  panel.appendChild(list);
+
+  const items = (await fetchCollection("musician_resources", [["type", "==", "resource"]])).sort(byCreatedDesc);
+  clear(list);
+  if (!items.length) {
+    list.appendChild(h("p", { class: "empty" }, "아직 등록된 악보 · 연습 음원이 없습니다."));
+    return;
+  }
+  items.forEach(r => {
+    const link = safeUrl(r.link);
+    list.appendChild(h("article", { class: "item" },
+      h("div", { class: "item-head" },
+        r.part ? h("span", { class: "tag" }, r.part) : h("span", { class: "tag tag--soft" }, "전 파트"),
+        r.team ? h("span", { class: "tag tag--ink" }, r.team) : null,
+        h("h3", { class: "item-title" }, r.title || "자료"),
+        h("span", { class: "item-meta" }, fmtDate(r.createdAt))
+      ),
+      r.body ? h("p", { class: "item-body" }, r.body) : null,
+      link ? h("div", { class: "item-foot" },
+        h("a", { class: "item-link", href: link, target: "_blank", rel: "noopener" }, "악보 · 음원 열기 ↗")
+      ) : null
+    ));
+  });
+}
+
+async function renderAttendancePanel(panel) {
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, "참석 · 대타 체크"),
+    h("p", { class: "panel-sub" }, "합주 · 공연 일정마다 참석 여부와 대타 필요 여부를 남겨 주세요.")
+  ));
+  const list = h("div", { class: "item-list" }, h("p", { class: "empty" }, "불러오는 중…"));
+  panel.appendChild(list);
+
+  const [schedules, myAtt] = await Promise.all([
+    fetchCollection("musician_resources", [["type", "==", "schedule"]]),
+    fetchCollection("attendance", [["uid", "==", state.user.uid]])
+  ]);
+  const attMap = {};
+  myAtt.forEach(a => { if (a.eventId) attMap[a.eventId] = a; });
+
+  clear(list);
+  if (!schedules.length) {
+    list.appendChild(h("p", { class: "empty" }, "등록된 일정이 없습니다. 단장님이 일정을 올리면 이곳에 보입니다."));
+    return;
+  }
+  const p = state.profile;
+  schedules.sort(byCreatedDesc).forEach(s => {
+    const card = scheduleCard(s, attMap[s.id] || null, async (status, cardEl, memo) => {
+      const attId = state.user.uid + "_" + s.id;
+      try {
+        await setDoc(doc(db, "attendance", attId), {
+          uid: state.user.uid,
+          name: p.name || "",
+          eventId: s.id,
+          eventTitle: s.title || "",
+          eventWhen: s.when || "",
+          status: status,
+          memo: memo || "",
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        attMap[s.id] = { status: status, memo: memo || "" };
+        // refresh card state
+        cardEl.querySelectorAll(".att-btn").forEach(b => b.classList.toggle("is-active", b.dataset.status === status));
+        cardEl.querySelector(".att-status").textContent = "";
+        cardEl.querySelector(".att-status").append("내 응답: ", h("b", null, ATT_STATUS[status]));
+        toast(ATT_STATUS[status] + "(으)로 저장했습니다.");
+      } catch (err) {
+        console.warn("attendance save", err);
+        toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      }
+    });
+    list.appendChild(card);
+  });
+}
+
+/* ---------------------------------------------------------------------------
+   Admin (김남균 단장)
+   --------------------------------------------------------------------------- */
+async function renderAdminMembers(panel) {
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, "뮤지션 승인 · 회원"),
+    h("p", { class: "panel-sub" }, "소속 뮤지션 가입 신청을 승인하면 뮤지션 공간이 열립니다.")
+  ));
+
+  const pendingWrap = h("div", { class: "card" }, h("p", { class: "card-title" }, "승인 대기 — Musician Pending"));
+  const pendingList = h("div", null, h("p", { class: "empty" }, "불러오는 중…"));
+  pendingWrap.appendChild(pendingList);
+  panel.appendChild(pendingWrap);
+
+  const musWrap = h("div", { class: "card admin-sub" }, h("p", { class: "card-title" }, "소속 뮤지션 — Approved"));
+  const musList = h("div", null, h("p", { class: "empty" }, "불러오는 중…"));
+  musWrap.appendChild(musList);
+  panel.appendChild(musWrap);
+
+  const fanWrap = h("div", { class: "card admin-sub" }, h("p", { class: "card-title" }, "팬 — Fans"));
+  const fanList = h("div", null, h("p", { class: "empty" }, "불러오는 중…"));
+  fanWrap.appendChild(fanList);
+  panel.appendChild(fanWrap);
+
+  async function refresh() {
+    const [pending, musicians, fans] = await Promise.all([
+      fetchCollection("users", [["role", "==", "musician_pending"]]),
+      fetchCollection("users", [["role", "==", "musician"]]),
+      fetchCollection("users", [["role", "==", "fan"]])
+    ]);
+    pending.sort(byCreatedDesc); musicians.sort(byCreatedDesc); fans.sort(byCreatedDesc);
+
+    clear(pendingList);
+    if (!pending.length) pendingList.appendChild(h("p", { class: "empty" }, "승인 대기 중인 신청이 없습니다."));
+    pending.forEach(u => {
+      pendingList.appendChild(h("div", { class: "member-row" },
+        h("div", { class: "member-row-main" },
+          h("p", { class: "member-row-name" }, u.name || "(이름 없음)"),
+          h("p", { class: "member-row-meta" },
+            [u.instrument, u.team].filter(Boolean).join(" · "),
+            " · ", u.email || "", " · ", fmtDate(u.createdAt))
+        ),
+        h("div", { class: "member-row-actions" },
+          h("button", {
+            type: "button", class: "btn btn--brass btn--sm",
+            onclick: async () => {
+              try {
+                await updateDoc(doc(db, "users", u.id), { role: "musician", approvedAt: serverTimestamp(), approvedBy: state.user.email });
+                toast((u.name || "회원") + " 님을 승인했습니다.");
+                refresh();
+              } catch (err) { console.warn(err); toast("승인하지 못했습니다."); }
+            }
+          }, "승인"),
+          h("button", {
+            type: "button", class: "btn btn--danger btn--sm",
+            onclick: async () => {
+              if (!window.confirm((u.name || "회원") + " 님의 가입 신청을 거절할까요? 팬 계정으로 전환됩니다.")) return;
+              try {
+                await updateDoc(doc(db, "users", u.id), { role: "fan", rejectedAt: serverTimestamp(), rejectedBy: state.user.email });
+                toast("거절했습니다. 팬 계정으로 전환되었습니다.");
+                refresh();
+              } catch (err) { console.warn(err); toast("처리하지 못했습니다."); }
+            }
+          }, "거절")
+        )
+      ));
+    });
+
+    clear(musList);
+    if (!musicians.length) musList.appendChild(h("p", { class: "empty" }, "아직 승인된 뮤지션이 없습니다."));
+    musicians.forEach(u => {
+      musList.appendChild(h("div", { class: "member-row" },
+        h("div", { class: "member-row-main" },
+          h("p", { class: "member-row-name" }, u.name || "(이름 없음)"),
+          h("p", { class: "member-row-meta" },
+            [u.instrument, u.team].filter(Boolean).join(" · "),
+            " · ", u.email || "", " · 승인 ", fmtDate(u.approvedAt))
+        ),
+        h("div", { class: "member-row-actions" },
+          h("button", {
+            type: "button", class: "btn btn--outline-dark btn--sm",
+            onclick: async () => {
+              if (!window.confirm((u.name || "회원") + " 님을 승인 취소할까요?")) return;
+              try {
+                await updateDoc(doc(db, "users", u.id), { role: "musician_pending" });
+                toast("승인을 취소했습니다.");
+                refresh();
+              } catch (err) { console.warn(err); toast("처리하지 못했습니다."); }
+            }
+          }, "승인 취소")
+        )
+      ));
+    });
+
+    clear(fanList);
+    if (!fans.length) fanList.appendChild(h("p", { class: "empty" }, "아직 가입한 팬이 없습니다."));
+    fans.forEach(u => {
+      fanList.appendChild(h("div", { class: "member-row" },
+        h("div", { class: "member-row-main" },
+          h("p", { class: "member-row-name" }, u.name || "(이름 없음)"),
+          h("p", { class: "member-row-meta" },
+            (u.email || ""), " · ", fmtDate(u.createdAt), u.notify ? " · 소식 알림 수신" : " · 알림 거부")
+        ),
+        h("div", { class: "member-row-actions" })
+      ));
+    });
+  }
+
+  refresh();
+}
+
+async function renderAdminNotices(panel) {
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, "팬 공지 등록"),
+    h("p", { class: "panel-sub" }, "우선 예매 · 팬 초대 · 미공개 소식을 팬 회원에게 전합니다.")
+  ));
+
+  const catSel = h("select", { id: "noticeCat" });
+  NOTICE_CATEGORIES.forEach(c => catSel.appendChild(h("option", { value: c }, c)));
+
+  const form = h("form", { class: "card form-grid", novalidate: true },
+    h("p", { class: "card-title" }, "New Fan Notice"),
+    h("div", { class: "field-row" },
+      h("div", { class: "field" }, h("label", { for: "noticeCat" }, "분류"), catSel),
+      h("div", { class: "field" }, h("label", { for: "noticeTitle" }, "제목"), h("input", { id: "noticeTitle", type: "text", maxlength: "80", required: true }))
+    ),
+    h("div", { class: "field" }, h("label", { for: "noticeBody" }, "내용"), h("textarea", { id: "noticeBody", maxlength: "2000" })),
+    h("div", { class: "field" }, h("label", { for: "noticeLink" }, "링크 (선택)"), h("input", { id: "noticeLink", type: "url", placeholder: "https://..." })),
+    h("div", { class: "form-actions" }, h("button", { type: "submit", class: "btn btn--brass btn--sm" }, "공지 등록"))
+  );
+  panel.appendChild(form);
+
+  const list = h("div", { class: "item-list admin-sub" }, h("p", { class: "empty" }, "불러오는 중…"));
+  panel.appendChild(list);
+
+  async function refresh() {
+    const items = (await fetchCollection("fan_notices")).sort(byCreatedDesc);
+    clear(list);
+    if (!items.length) { list.appendChild(h("p", { class: "empty" }, "등록된 팬 공지가 없습니다.")); return; }
+    items.forEach(n => {
+      const link = safeUrl(n.link);
+      list.appendChild(h("article", { class: "item" },
+        h("div", { class: "item-head" },
+          n.category ? h("span", { class: "tag" }, n.category) : null,
+          h("h3", { class: "item-title" }, n.title || "공지"),
+          h("span", { class: "item-meta" }, fmtDate(n.createdAt))
+        ),
+        n.body ? h("p", { class: "item-body" }, n.body) : null,
+        h("div", { class: "item-foot" },
+          link ? h("a", { class: "item-link", href: link, target: "_blank", rel: "noopener" }, "링크 ↗") : h("span"),
+          h("button", {
+            type: "button", class: "btn btn--danger btn--sm",
+            onclick: async () => {
+              if (!window.confirm("이 공지를 삭제할까요?")) return;
+              try { await deleteDoc(doc(db, "fan_notices", n.id)); toast("삭제했습니다."); refresh(); }
+              catch (err) { console.warn(err); toast("삭제하지 못했습니다."); }
+            }
+          }, "삭제")
+        )
+      ));
+    });
+  }
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const title = $("noticeTitle").value.trim();
+    if (!title) { toast("제목을 입력해 주세요."); return; }
+    try {
+      const payload = { category: catSel.value, title: title, body: $("noticeBody").value.trim(), link: $("noticeLink").value.trim(), createdAt: serverTimestamp() };
+      await addDoc(collection(db, "fan_notices"), payload);
+      form.reset();
+      toast("팬 공지를 등록했습니다.");
+      refresh();
+    } catch (err) { console.warn(err); toast("등록하지 못했습니다."); }
+  });
+
+  refresh();
+}
+
+async function renderAdminResources(panel) {
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, "뮤지션 자료 등록"),
+    h("p", { class: "panel-sub" }, "팀별 일정·콜타임과 파트별 악보·연습 음원 링크를 올립니다. 승인된 소속 뮤지션만 볼 수 있습니다.")
+  ));
+
+  const typeSel = h("select", { id: "resType" },
+    h("option", { value: "schedule" }, "일정 · 콜타임"),
+    h("option", { value: "resource" }, "악보 · 연습 음원"));
+  const teamSel = h("select", { id: "resTeam" });
+  TEAMS.forEach(t => teamSel.appendChild(h("option", { value: t }, t)));
+
+  const schedFields = h("div", { class: "form-grid" },
+    h("div", { class: "field-row" },
+      h("div", { class: "field" }, h("label", { for: "resWhen" }, "일시"), h("input", { id: "resWhen", type: "text", maxlength: "80", placeholder: "예: 매주 화요일 19:30 – 21:30" })),
+      h("div", { class: "field" }, h("label", { for: "resCall" }, "콜타임"), h("input", { id: "resCall", type: "text", maxlength: "40", placeholder: "예: 19:30" }))
+    ),
+    h("div", { class: "field" }, h("label", { for: "resPlace" }, "장소"), h("input", { id: "resPlace", type: "text", maxlength: "120", placeholder: "예: 이종우음악연습실" }))
+  );
+
+  const resFields = h("div", { class: "form-grid", hidden: true },
+    h("div", { class: "field-row" },
+      h("div", { class: "field" }, h("label", { for: "resPart" }, "파트 (비우면 전 파트)"), h("input", { id: "resPart", type: "text", maxlength: "40", placeholder: "예: 테너 색소폰" })),
+      h("div", { class: "field" }, h("label", { for: "resLink" }, "악보 · 연습 음원 링크"), h("input", { id: "resLink", type: "url", placeholder: "https://..." }))
+    )
+  );
+
+  typeSel.addEventListener("change", () => {
+    const isSched = typeSel.value === "schedule";
+    schedFields.hidden = !isSched;
+    resFields.hidden = isSched;
+  });
+
+  const form = h("form", { class: "card form-grid", novalidate: true },
+    h("p", { class: "card-title" }, "New Musician Resource"),
+    h("div", { class: "field-row" },
+      h("div", { class: "field" }, h("label", { for: "resType" }, "종류"), typeSel),
+      h("div", { class: "field" }, h("label", { for: "resTeam" }, "소속 팀"), teamSel)
+    ),
+    h("div", { class: "field" }, h("label", { for: "resTitle" }, "제목"), h("input", { id: "resTitle", type: "text", maxlength: "100", required: true })),
+    schedFields,
+    resFields,
+    h("div", { class: "field" }, h("label", { for: "resBody" }, "설명 (선택)"), h("textarea", { id: "resBody", maxlength: "1200" })),
+    h("div", { class: "form-actions" },
+      h("button", { type: "submit", class: "btn btn--brass btn--sm" }, "등록"),
+      h("button", { type: "button", class: "btn btn--outline-dark btn--sm", id: "seedBtn" }, "기본 일정 3개 불러오기")
+    )
+  );
+  panel.appendChild(form);
+
+  const list = h("div", { class: "item-list admin-sub" }, h("p", { class: "empty" }, "불러오는 중…"));
+  panel.appendChild(list);
+
+  async function refresh() {
+    const items = (await fetchCollection("musician_resources")).sort(byCreatedDesc);
+    clear(list);
+    if (!items.length) { list.appendChild(h("p", { class: "empty" }, "등록된 뮤지션 자료가 없습니다.")); return; }
+    items.forEach(r => {
+      const link = safeUrl(r.link);
+      const isSched = r.type === "schedule";
+      list.appendChild(h("article", { class: "item" },
+        h("div", { class: "item-head" },
+          h("span", { class: "tag" + (isSched ? " tag--ink" : "") }, isSched ? "일정 · 콜타임" : "악보 · 연습 음원"),
+          r.team ? h("span", { class: "tag tag--soft" }, r.team) : null,
+          r.part ? h("span", { class: "tag tag--soft" }, r.part) : null,
+          h("h3", { class: "item-title" }, r.title || "자료"),
+          h("span", { class: "item-meta" }, fmtDate(r.createdAt))
+        ),
+        isSched ? h("p", { class: "item-body" },
+          [r.when || "", r.callTime ? "콜타임 " + r.callTime : "", r.place || ""].filter(Boolean).join(" · ")) : null,
+        r.body ? h("p", { class: "item-body" }, r.body) : null,
+        h("div", { class: "item-foot" },
+          link ? h("a", { class: "item-link", href: link, target: "_blank", rel: "noopener" }, "링크 ↗") : h("span"),
+          h("button", {
+            type: "button", class: "btn btn--danger btn--sm",
+            onclick: async () => {
+              if (!window.confirm("이 자료를 삭제할까요?")) return;
+              try { await deleteDoc(doc(db, "musician_resources", r.id)); toast("삭제했습니다."); refresh(); }
+              catch (err) { console.warn(err); toast("삭제하지 못했습니다."); }
+            }
+          }, "삭제")
+        )
+      ));
+    });
+  }
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const type = typeSel.value;
+    const title = $("resTitle").value.trim();
+    if (!title) { toast("제목을 입력해 주세요."); return; }
+    const payload = { type: type, team: teamSel.value, title: title, body: $("resBody").value.trim(), createdAt: serverTimestamp() };
+    if (type === "schedule") {
+      payload.when = $("resWhen").value.trim();
+      payload.callTime = $("resCall").value.trim();
+      payload.place = $("resPlace").value.trim();
+    } else {
+      payload.part = $("resPart").value.trim();
+      payload.link = $("resLink").value.trim();
+    }
+    try {
+      await addDoc(collection(db, "musician_resources"), payload);
+      form.reset();
+      schedFields.hidden = false; resFields.hidden = true;
+      toast("등록했습니다.");
+      refresh();
+    } catch (err) { console.warn(err); toast("등록하지 못했습니다."); }
+  });
+
+  $("seedBtn").addEventListener("click", async () => {
+    if (!window.confirm("기본 일정 3개(서울재즈빅밴드 · 서울청소년 빅밴드 · 서울 아마추어 팝스 오케스트라)를 등록할까요?")) return;
+    try {
+      for (const s of SEED_SCHEDULES) {
+        await addDoc(collection(db, "musician_resources"), Object.assign({ type: "schedule", createdAt: serverTimestamp() }, s));
+      }
+      toast("기본 일정 3개를 등록했습니다.");
+      refresh();
+    } catch (err) { console.warn(err); toast("등록하지 못했습니다."); }
+  });
+
+  refresh();
+}
+
+async function renderAdminThoughts(panel) {
+  panel.appendChild(h("div", { class: "panel-head" },
+    h("h2", { class: "panel-title" }, "생각 게시판 관리"),
+    h("p", { class: "panel-sub" }, "팬 공간과 뮤지션 공간에 남겨진 생각을 확인하고 관리합니다.")
+  ));
+
+  const fanWrap = h("div", { class: "card" }, h("p", { class: "card-title" }, "팬 공간 — Fan Thoughts"));
+  const fanList = h("div", { class: "thought-list" }, h("p", { class: "empty" }, "불러오는 중…"));
+  fanWrap.appendChild(fanList);
+  panel.appendChild(fanWrap);
+
+  const musWrap = h("div", { class: "card admin-sub" }, h("p", { class: "card-title" }, "뮤지션 공간 — Musician Thoughts"));
+  const musList = h("div", { class: "thought-list" }, h("p", { class: "empty" }, "불러오는 중…"));
+  musWrap.appendChild(musList);
+  panel.appendChild(musWrap);
+
+  async function refresh() {
+    const [fan, mus] = await Promise.all([
+      fetchCollection("thoughts", [["space", "==", "fan"]]),
+      fetchCollection("thoughts", [["space", "==", "musician"]])
+    ]);
+    clear(fanList); clear(musList);
+    fan.sort(byCreatedDesc); mus.sort(byCreatedDesc);
+    if (!fan.length) fanList.appendChild(h("p", { class: "empty" }, "팬 공간에 남겨진 생각이 없습니다."));
+    fan.forEach(t => fanList.appendChild(thoughtItem(t, state.user.uid, refresh)));
+    if (!mus.length) musList.appendChild(h("p", { class: "empty" }, "뮤지션 공간에 남겨진 생각이 없습니다."));
+    mus.forEach(t => musList.appendChild(thoughtItem(t, state.user.uid, refresh)));
+  }
+
+  refresh();
+}
+
+/* ---------------------------------------------------------------------------
+   Wire up
+   --------------------------------------------------------------------------- */
+function init() {
+  document.querySelectorAll(".auth-tab").forEach(btn => {
+    btn.addEventListener("click", () => setAuthTab(btn.dataset.authtab));
+  });
+  document.querySelectorAll('input[name="signupType"]').forEach(r => r.addEventListener("change", syncSignupType));
+  document.querySelectorAll('input[name="onboardType"]').forEach(r => r.addEventListener("change", syncOnboardType));
+
+  $("loginForm").addEventListener("submit", handleLogin);
+  $("signupForm").addEventListener("submit", handleSignup);
+  $("resetBtn").addEventListener("click", handleReset);
+  $("googleBtn").addEventListener("click", handleGoogle);
+  $("onboardForm").addEventListener("submit", handleOnboard);
+  $("onboardLogout").addEventListener("click", logout);
+  $("logoutBtn").addEventListener("click", logout);
+
+  syncSignupType();
+  syncOnboardType();
+  showView("loading");
+
+  // Google redirect result (오류 메시지 표시용)
+  getRedirectResult(auth).catch(err => {
+    showView("auth");
+    showAuthMsg(authErrorText(err));
+  });
+
+  setPersistence(auth, browserLocalPersistence).catch(() => {}).finally(() => {
+    onAuthStateChanged(auth, async user => {
+      if (state.pendingSignup && user) return; // 가입 문서를 쓰는 중에는 잠시 대기
+      await boot(user);
+    });
+  });
+}
+
+init();

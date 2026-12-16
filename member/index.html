@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회원 공간 — KN Sound</title>
+<meta name="description" content="KN Sound 회원 공간 — 팬과 소속 뮤지션을 위한 로그인, 공연 소식, 팀별 일정·콜타임·악보·연습 자료.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&display=swap">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="member.css">
+</head>
+<body class="member-page">
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header is-scrolled" id="siteHeader">
+  <div class="wrap header-inner">
+    <a class="brand" href="../" aria-label="KN Sound 홈">
+      <span class="brand-mark">KN</span><span class="brand-word">Sound</span>
+    </a>
+
+    <nav class="nav" id="primaryNav" aria-label="주요 메뉴">
+      <a href="../#about">레이블</a>
+      <a href="../#artists">아티스트</a>
+      <a href="../#concert">공연</a>
+      <a href="../#projects">프로젝트</a>
+      <a href="../#audition">단원 모집</a>
+      <a href="../#studio">스튜디오</a>
+      <a href="../#archive">지난 무대</a>
+      <a href="../#works">작업</a>
+      <a href="./" aria-current="page">회원</a>
+      <a href="../#contact">문의</a>
+      <div class="nav-foot">
+        <a href="mailto:narmgyun@gmail.com">narmgyun@gmail.com</a>
+      </div>
+    </nav>
+
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="메뉴 열기">
+      <span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ── Hero ─────────────────────────────────────────────── -->
+  <section class="member-hero" id="top">
+    <div class="wrap">
+      <p class="eyebrow eyebrow--light">Members &mdash; KN Sound</p>
+      <h1 class="member-title">회원 공간</h1>
+      <p class="member-lead">
+        팬과 소속 뮤지션이 함께하는 자리입니다. 팬은 공연 소식과 우선 예매&middot;초대,
+        미공개 소식을 받아 보고, 소속 뮤지션은 팀별 일정&middot;콜타임과 악보&middot;연습 자료,
+        참석 여부를 한곳에서 확인합니다.
+      </p>
+
+      <blockquote class="member-collab">
+        <p class="member-collab-ko">KN Sound는 모든 아티스트&middot;연주자&middot;기획자와의 협업을 항상 열려 있고 소중하게 생각합니다.</p>
+        <p class="member-collab-en">KN Sound is always open to &mdash; and deeply values &mdash; collaboration with artists, musicians, and producers of every kind.</p>
+      </blockquote>
+
+      <ul class="member-role-chips">
+        <li><strong>Fan</strong> 공연 소식 &middot; 우선 예매 &middot; 미공개 소식 &middot; 내 생각 남기기</li>
+        <li><strong>Musician</strong> 일정 &middot; 콜타임 &middot; 악보 &middot; 참석&middot;대타 &middot; 내 생각 남기기</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── Portal ───────────────────────────────────────────── -->
+  <section class="section member-section">
+    <div class="wrap">
+
+      <p id="loadingView" class="member-loading">불러오는 중&hellip;</p>
+
+      <!-- Signed out -->
+      <div id="authView" class="member-auth" hidden>
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist" aria-label="로그인 또는 회원가입">
+            <button type="button" class="auth-tab is-active" data-authtab="login" role="tab" aria-selected="true">로그인</button>
+            <button type="button" class="auth-tab" data-authtab="signup" role="tab" aria-selected="false">회원가입</button>
+          </div>
+
+          <form id="loginForm" class="auth-form" novalidate>
+            <div class="field">
+              <label for="liEmail">이메일</label>
+              <input id="liEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+            </div>
+            <div class="field">
+              <label for="liPassword">비밀번호</label>
+              <input id="liPassword" name="password" type="password" autocomplete="current-password" required placeholder="비밀번호">
+            </div>
+            <button type="submit" class="btn btn--brass auth-submit">로그인</button>
+            <p class="field-hint"><button type="button" id="resetBtn" class="link-btn">비밀번호를 잊으셨나요?</button></p>
+          </form>
+
+          <form id="signupForm" class="auth-form" hidden novalidate>
+            <div class="type-picker" role="radiogroup" aria-label="가입 유형">
+              <label class="type-card">
+                <input type="radio" name="signupType" value="fan" checked>
+                <span class="type-card-body">
+                  <span class="type-card-title">팬 <em>Fan</em></span>
+                  <span class="type-card-desc">가입 즉시 활성화 &middot; 공연 소식과 우선 예매 안내, 미공개 소식, 팬 생각 남기기</span>
+                </span>
+              </label>
+              <label class="type-card">
+                <input type="radio" name="signupType" value="musician">
+                <span class="type-card-body">
+                  <span class="type-card-title">소속 뮤지션 <em>Musician</em></span>
+                  <span class="type-card-desc">단장님 승인 후 활성화 &middot; 팀별 일정&middot;콜타임, 악보&middot;연습 음원, 참석&middot;대타 체크</span>
+                </span>
+              </label>
+            </div>
+
+            <div class="field">
+              <label for="suName">이름</label>
+              <input id="suName" name="name" type="text" autocomplete="name" required maxlength="40" placeholder="홍길동">
+            </div>
+            <div class="field">
+              <label for="suEmail">이메일</label>
+              <input id="suEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+            </div>
+            <div class="field">
+              <label for="suPassword">비밀번호</label>
+              <input id="suPassword" name="password" type="password" autocomplete="new-password" required minlength="6" placeholder="6자 이상">
+            </div>
+
+            <fieldset class="opt-fields" id="fanFields">
+              <legend class="sr-only">팬 알림 설정</legend>
+              <label class="check-line">
+                <input type="checkbox" id="suNotify" checked>
+                <span>공연 소식 &middot; 《재즈 산책》 새 영상 알림을 이메일로 받겠습니다</span>
+              </label>
+            </fieldset>
+
+            <fieldset class="opt-fields" id="musicianFields" hidden>
+              <legend class="sr-only">뮤지션 정보</legend>
+              <div class="field-row">
+                <div class="field">
+                  <label for="suInstrument">파트 &middot; 악기</label>
+                  <input id="suInstrument" name="instrument" type="text" maxlength="40" placeholder="예: 테너 색소폰">
+                </div>
+                <div class="field">
+                  <label for="suTeam">소속 팀</label>
+                  <select id="suTeam" name="team">
+                    <option value="서울재즈빅밴드">서울재즈빅밴드</option>
+                    <option value="서울청소년 빅밴드">서울청소년 빅밴드</option>
+                    <option value="서울 아마추어 팝스 오케스트라">서울 아마추어 팝스 오케스트라</option>
+                    <option value="서울 시니어 빅밴드">서울 시니어 빅밴드</option>
+                    <option value="기타">기타</option>
+                  </select>
+                </div>
+              </div>
+              <p class="field-hint">가입하면 <strong>승인 대기</strong> 상태가 됩니다. 김남균 단장님이 승인하면 뮤지션 공간이 열립니다.</p>
+            </fieldset>
+
+            <button type="submit" class="btn btn--brass auth-submit">회원가입</button>
+          </form>
+
+          <p class="auth-msg" id="authMsg" role="alert" hidden></p>
+
+          <div class="auth-divider"><span>또는</span></div>
+          <button type="button" id="googleBtn" class="btn btn--google">Google 계정으로 계속하기</button>
+        </div>
+
+        <aside class="auth-aside">
+          <p class="eyebrow">How it works</p>
+          <h2 class="auth-aside-title">팬은 바로,<br>뮤지션은 승인 후</h2>
+          <ul class="auth-steps">
+            <li>
+              <strong>팬 (Fan)</strong>
+              <span>가입 즉시 활성화됩니다. 공연 소식 알림을 선택하고, 우선 예매&middot;팬 초대, 미공개 소식과 팬 공간 「내 생각 남기기」를 이용합니다.</span>
+            </li>
+            <li>
+              <strong>소속 뮤지션 (Musician)</strong>
+              <span>이름&middot;파트&middot;소속 팀을 적어 가입하면 승인 대기 상태가 됩니다. 김남균 단장님이 승인하면 팀별 일정&middot;콜타임, 악보&middot;연습 음원, 참석&middot;대타 체크, 뮤지션 「내 생각 남기기」가 열립니다.</span>
+            </li>
+          </ul>
+          <p class="auth-note">받는 정보는 이름&middot;이메일과 활동 정보(파트&middot;팀&middot;연주 경력)뿐입니다.</p>
+        </aside>
+      </div>
+
+      <!-- Signed in with Google but no profile yet -->
+      <div id="onboardView" class="onboard" hidden>
+        <h2 class="onboard-title">가입 유형을 선택해 주세요</h2>
+        <p class="onboard-lead" id="onboardEmail"></p>
+        <form id="onboardForm" novalidate>
+          <div class="type-picker" role="radiogroup" aria-label="가입 유형">
+            <label class="type-card">
+              <input type="radio" name="onboardType" value="fan" checked>
+              <span class="type-card-body">
+                <span class="type-card-title">팬 <em>Fan</em></span>
+                <span class="type-card-desc">가입 즉시 활성화</span>
+              </span>
+            </label>
+            <label class="type-card">
+              <input type="radio" name="onboardType" value="musician">
+              <span class="type-card-body">
+                <span class="type-card-title">소속 뮤지션 <em>Musician</em></span>
+                <span class="type-card-desc">단장님 승인 후 활성화</span>
+              </span>
+            </label>
+          </div>
+          <div class="field">
+            <label for="obName">이름</label>
+            <input id="obName" type="text" required maxlength="40" placeholder="홍길동">
+          </div>
+          <div class="opt-fields" id="obFanFields">
+            <label class="check-line"><input type="checkbox" id="obNotify" checked><span>공연 소식 &middot; 《재즈 산책》 새 영상 알림을 이메일로 받겠습니다</span></label>
+          </div>
+          <div class="opt-fields" id="obMusicianFields" hidden>
+            <div class="field-row">
+              <div class="field"><label for="obInstrument">파트 &middot; 악기</label><input id="obInstrument" type="text" maxlength="40" placeholder="예: 테너 색소폰"></div>
+              <div class="field"><label for="obTeam">소속 팀</label>
+                <select id="obTeam">
+                  <option value="서울재즈빅밴드">서울재즈빅밴드</option>
+                  <option value="서울청소년 빅밴드">서울청소년 빅밴드</option>
+                  <option value="서울 아마추어 팝스 오케스트라">서울 아마추어 팝스 오케스트라</option>
+                  <option value="서울 시니어 빅밴드">서울 시니어 빅밴드</option>
+                  <option value="기타">기타</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn--brass auth-submit">가입 완료</button>
+          <p class="auth-msg" id="onboardMsg" role="alert" hidden></p>
+          <p class="field-hint"><button type="button" id="onboardLogout" class="link-btn">다른 계정으로 로그인</button></p>
+        </form>
+      </div>
+
+      <!-- Signed in -->
+      <div id="appView" hidden>
+        <div class="member-bar">
+          <div class="member-who">
+            <span class="member-avatar" id="memberAvatar" aria-hidden="true">K</span>
+            <div>
+              <p class="member-name" id="memberName"></p>
+              <p class="member-role" id="memberRole"></p>
+            </div>
+          </div>
+          <button type="button" id="logoutBtn" class="btn btn--outline-dark">로그아웃</button>
+        </div>
+
+        <div id="roleBanner"></div>
+        <nav class="member-tabs" id="memberTabs" aria-label="회원 메뉴"></nav>
+        <div id="memberPanels" class="member-panels"></div>
+      </div>
+
+      <!-- Public fan thoughts -->
+      <section class="public-thoughts" id="publicThoughts" hidden>
+        <div class="public-thoughts-head">
+          <p class="eyebrow">Fan Thoughts</p>
+          <h2 class="public-thoughts-title">팬들의 생각</h2>
+          <p class="public-thoughts-sub">회원이 남긴 생각이 이곳에 모입니다. 로그인하면 직접 남길 수 있습니다.</p>
+        </div>
+        <div id="publicThoughtList" class="thought-list"></div>
+      </section>
+
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p class="footer-brand">KN Sound</p>
+    <p class="footer-meta">Seoul, Korea &middot; 음악 레이블 &amp; 프로덕션</p>
+    <a class="footer-site" href="../">홈페이지로</a>
+    <p class="footer-copy">&copy; <span id="year">2026</span> KN Sound. All rights reserved.</p>
+  </div>
+</footer>
+
+<script src="../script.js"></script>
+<script type="module" src="member.js"></script>
+</body>
+</html>

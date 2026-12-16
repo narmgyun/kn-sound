@@ -17,7 +17,6 @@ kn-sound-web/
   script.js         헤더 상태, 모바일 메뉴, 스크롤 등장 효과
   CNAME             GitHub Pages 커스텀 도메인 (knsoundmusic.com)
   robots.txt
-  card/             디지털 명함 — 단독 index.html·qr.svg·og.png·kimnamgyun.vcf·소개서 PDF
   assets/
     hero-stage.jpg  히어로 배경 (AI 생성 이미지, 편집 자유)
     brass-detail.jpg 소개 섹션 이미지
@@ -26,7 +25,22 @@ kn-sound-web/
     hoimang-preview.mp3  〈희망태평가〉 미리듣기 30초 (5번 테이크 80~110초, 페이드 인·아웃, 192k)
     archive-*.jpg   #archive(지난 주요 무대) 12개 카드 이미지 — 4:3 카드 프레임
     favicon.svg
+  member/
+    index.html      회원 공간 (팬·소속 뮤지션 가입/로그인, 단장님 관리자 탭)
+    member.css      회원 포털 스타일 (홈페이지 토큰 재사용)
+    member.js       Firebase Auth + Cloud Firestore (Spark 무료 플랜) 연동
 ```
+
+## 회원 공간 (Firebase)
+
+- Firebase 프로젝트 `kn-sound-web` (Spark 무료 플랜, 리전 asia-northeast3 서울).
+- Authentication: 이메일/비밀번호 + Google 로그인. 승인된 도메인에 `narmgyun.github.io` 추가됨.
+- Firestore 컬렉션: `users`(uid별 프로필, role: fan / musician_pending / musician / admin),
+  `thoughts`(space: fan 공개 읽기 / musician 승인 뮤지션·관리자만), `fan_notices`, `musician_resources`, `attendance`.
+- 관리자: `narmgyun@gmail.com`(이메일 인증된 Google 로그인)만. 관리자 탭에서 뮤지션 승인·거절,
+  팬 공지 등록, 뮤지션 일정·콜타임·악보 링크 등록(기본 일정 3개 시드 버튼 포함), 생각 게시판 관리.
+- 보안 규칙 원본: `work/kn-sound-web/firestore.rules` (콘솔 Firestore 규칙 탭에 게시된 내용과 동일).
+- Firebase 웹 설정값(`firebaseConfig`)은 `member/member.js` 안에 있으며 클라이언트 공개용 값이다.
 
 ## 로컬에서 보기
 
@@ -72,17 +86,8 @@ python3 -m http.server 8000 --directory kn-sound-web
 - 공연 소식: `#projects` 첫 블록 `article.concert`(id `concert`)가 다가오는 공연 카드입니다. 포스터·일시·장소·예약처·연주진을 이 블록에서 바꾸고, 지난 공연이 되면 이 블록을 지우거나 다음 공연으로 교체합니다. `<head>`의 `MusicEvent` JSON-LD도 같은 날짜·장소로 맞춰 주세요.
 - 스튜디오 소식: `#studio`의 `article.session` 한 블록이 가장 최근 녹음 현장입니다. 새 녹음이 생기면 사진(1200×676)과 미리듣기 MP3(`assets/`)를 올리고 이 블록의 날짜·제목·설명·음원 파일명을 바꿉니다. 오래된 녹음은 이 블록에서 내리고, 필요하면 `#archive` 위쪽에 따로 남깁니다.
 - Coming Soon 카드 3개(`#projects`의 `.coming-grid`)는 실제 프로젝트가 열리면 소개 카드로 교체.
-- 청소년 빅밴드 모집 현황: `#youth-audition`의 `div.audition-progress`가 지원 인원 현황입니다. 위 `p.progress-label`의 기준 날짜와 `p.progress-sum`의 총원(8명), `ul.progress-grid`의 파트별 `li.progress-cell`(파트명·`span.progress-tag` 상태·`p.progress-count` 인원·`p.progress-note` 정원/비고)을 함께 고칩니다. 마감된 파트는 `progress-cell--closed`와 `progress-tag--closed` 클래스로 흐리게 표시하고, 파트가 늘면 `li`를 복사합니다. 지원자 개인정보(이름·학교·연락처)는 올리지 않고 인원수만 적습니다.
+- 청소년 빅밴드 모집 현황: `#youth-audition`의 `div.audition-progress`가 지원 인원 현황입니다. 위 `p.progress-label`의 기준 날짜와 `p.progress-sum`의 총원(9명), `ul.progress-grid`의 파트별 `li.progress-cell`(파트명·`span.progress-tag` 상태·`p.progress-count` 인원·`p.progress-note` 정원/비고)을 함께 고칩니다. 마감된 파트는 `progress-cell--closed`와 `progress-tag--closed` 클래스로 흐리게 표시하고, 파트가 늘면 `li`를 복사합니다. 지원자 개인정보(이름·학교·연락처)는 올리지 않고 인원수만 적습니다.
 - 지난 무대: `#archive`의 `ol.stage-grid`에 `li.stage` 블록(사진 → 날짜 → 제목 → 장소·게스트 → 설명 → 링크)을 복사해 추가합니다. 카드 사진은 모두 1080×810(4:3)이고, 세로로 긴 포스터·단체사진은 `#131315` 바탕 위에 사진을 앉혀 같은 4:3으로 저장합니다(웹에서는 프레임과 같은 색이라 여백이 보이지 않습니다). 2019년 이전 무대는 아래 `ol.past-list` 연표에 한 줄씩 추가합니다.
-
-## 디지털 명함 (`/card/`)
-
-휴대폰에서 열어 쓰는 1페이지 디지털 명함입니다. `card/index.html`은 CSS·스크립트를 품은 단독 파일이라 다른 곳에 그대로 복사해도 동작합니다.
-
-- 연락: 전화(`tel:+821089661820`) · 이메일(`mailto:narmgyun@gmail.com`) · 연락처 저장(`card/kimnamgyun.vcf`, vCard 3.0) · 링크 복사 · QR 모달(`card/qr.svg`)
-- 공개 자료: `card/seoul-jazz-big-band-profile-2026.pdf`(서울재즈빅밴드 소개서 2026), KN Sound 홈페이지, 대표 영상 2편
-- 공유 미리보기: `card/og.png`(1200×630)
-- 생년월일·자택 주소 등 비공개 정보는 넣지 않습니다. 직함·연락처가 바뀌면 `card/index.html`의 `.roles`·`.affil`·버튼 링크와 `card/kimnamgyun.vcf`를 함께 고칩니다. 명함 URL이 바뀌면 QR(`card/qr.svg`)과 `og.png`를 새로 만들어 교체합니다.
 
 ## 이미지 교체
 
