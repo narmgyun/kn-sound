@@ -37,13 +37,14 @@ const RESOURCE_TEAMS = [
   "서울 시니어 빅밴드",
   "기타"
 ];
-/* 소속 뮤지션 가입·내 프로필에서 고르는 소속 팀 (아래 5개 중 1~2개 복수 선택) */
+/* 소속 뮤지션 가입·내 프로필에서 고르는 소속 팀 (아래 6개 중 1~2개 복수 선택) */
 const MEMBER_TEAMS = [
   "서울재즈빅밴드",
   "서울재즈옥텟",
   "서울청소년빅밴드",
   "서울브라스유닛",
-  "코튼클럽 댄스밴드"
+  "코튼클럽 댄스밴드",
+  "애체 재즈 스트링퀄텟"
 ];
 const TEAM_MIN = 1;
 const TEAM_MAX = 2;
@@ -138,7 +139,7 @@ function safeUrl(url) {
 }
 
 /* ---------------------------------------------------------------------------
-   Member teams (5개 중 1~2개 복수 선택) & profile photo (client-side resize)
+   Member teams (6개 중 1~2개 복수 선택) & profile photo (client-side resize)
    --------------------------------------------------------------------------- */
 function normalizeTeamName(s) { return String(s || "").replace(/\s+/g, ""); }
 
@@ -896,7 +897,7 @@ function renderProfilePanel(panel) {
       profileTeamBox,
       teamHint,
       legacyTeams.length
-        ? h("p", { class: "field-hint" }, "이전에 입력된 소속 팀: " + legacyTeams.join(", ") + " — 위 5개 팀 중에서 다시 선택해 주세요.")
+        ? h("p", { class: "field-hint" }, "이전에 입력된 소속 팀: " + legacyTeams.join(", ") + " — 위 6개 팀 중에서 다시 선택해 주세요.")
         : null
     ));
     profileTeamCtrl = createTeamChips(profileTeamBox, {
@@ -1571,7 +1572,7 @@ function init() {
   document.querySelectorAll('input[name="signupType"]').forEach(r => r.addEventListener("change", syncSignupType));
   document.querySelectorAll('input[name="onboardType"]').forEach(r => r.addEventListener("change", syncOnboardType));
 
-  // 소속 팀 선택(5개 중 1~2개)과 프로필 사진 선택기 — 가입·온보딩 폼에 미리 붙여 둔다
+  // 소속 팀 선택(6개 중 1~2개)과 프로필 사진 선택기 — 가입·온보딩 폼에 미리 붙여 둔다
   signupTeamCtrl = createTeamChips($("suTeamChips"), { hint: $("suTeamHint") });
   signupPhotoCtrl = createPhotoPicker($("suPhotoPicker"), { alt: "가입 프로필 사진" });
   onboardTeamCtrl = createTeamChips($("obTeamChips"), { hint: $("obTeamHint") });
