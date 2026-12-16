@@ -37,8 +37,12 @@ kn-sound-web/
 - Authentication: 이메일/비밀번호 + Google 로그인. 승인된 도메인에 `narmgyun.github.io` 추가됨.
 - Firestore 컬렉션: `users`(uid별 프로필, role: fan / musician_pending / musician / admin),
   `thoughts`(space: fan 공개 읽기 / musician 승인 뮤지션·관리자만), `fan_notices`, `musician_resources`, `attendance`.
-- 관리자: `narmgyun@gmail.com`(이메일 인증된 Google 로그인)만. 관리자 탭에서 뮤지션 승인·거절,
-  팬 공지 등록, 뮤지션 일정·콜타임·악보 링크 등록(기본 일정 3개 시드 버튼 포함), 생각 게시판 관리.
+- 관리자: `narmgyun@gmail.com`. Firebase Auth에 이메일/비밀번호 계정이 등록되어 있어 Google 로그인(팝업 허용 필요) 또는
+  로그인 화면의 「비밀번호를 잊으셨나요?」로 비밀번호를 설정한 뒤 이메일 로그인할 수 있다.
+  관리자 탭에서 뮤지션 승인·거절, 팬 공지 등록, 뮤지션 일정·콜타임·악보 링크 등록(기본 일정 3개 시드 버튼 포함), 생각 게시판 관리.
+- 참고: GitHub Pages(`narmgyun.github.io`)는 Firebase `authDomain`(firebaseapp.com)과 도메인이 달라
+  `signInWithRedirect`가 최신 브라우저의 3rd-party storage 차단으로 동작하지 않는다(공식 문서 redirect-best-practices).
+  그래서 Google 로그인은 `signInWithPopup`을 먼저 쓰고 팝업이 차단된 경우에만 redirect로 넘어가다.
 - 보안 규칙 원본: `work/kn-sound-web/firestore.rules` (콘솔 Firestore 규칙 탭에 게시된 내용과 동일).
 - Firebase 웹 설정값(`firebaseConfig`)은 `member/member.js` 안에 있으며 클라이언트 공개용 값이다.
 
