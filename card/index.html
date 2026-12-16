@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>김남균 · KIM NAMGYUN — 디지털 명함 | KN Sound</title>
-<meta name="description" content="김남균 — 작곡가 · 편곡가 · 지휘자 · 음악감독. 서울재즈빅밴드 단장, KN Sound 대표. 전화·이메일·연락처 저장과 공개 자료 링크를 한 장에 담은 디지털 명함.">
-<meta name="theme-color" content="#0a0a0b">
+<title>김남균 · Narmgyun Kim — 디지털 명함 | KN Sound</title>
+<meta name="description" content="김남균 — Narmgyun Kim, Conductor &amp; Artistic Director. 서울재즈빅밴드 단장, KN Sound 대표. 전화·이메일·연락처 저장과 공개 자료 링크를 한 장에 담은 디지털 명함.">
+<meta name="theme-color" content="#2a0d10">
 <link rel="canonical" href="https://narmgyun.github.io/kn-sound/card/">
 <meta property="og:type" content="profile">
 <meta property="og:url" content="https://narmgyun.github.io/kn-sound/card/">
 <meta property="og:site_name" content="KN Sound">
-<meta property="og:title" content="김남균 · KIM NAMGYUN — 디지털 명함">
-<meta property="og:description" content="작곡가 · 편곡가 · 지휘자 · 음악감독 | 서울재즈빅밴드 단장 · KN Sound 대표">
+<meta property="og:title" content="김남균 · Narmgyun Kim — 디지털 명함">
+<meta property="og:description" content="Conductor &amp; Artistic Director | SINCE 2007 · SEOUL JAZZ BIGBAND | 서울재즈빅밴드 단장 · KN Sound 대표">
 <meta property="og:image" content="https://narmgyun.github.io/kn-sound/card/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -27,9 +27,9 @@
   "@context": "https://schema.org",
   "@type": "Person",
   "name": "김남균",
-  "alternateName": "KIM NAMGYUN",
-  "jobTitle": "작곡가 · 편곡가 · 지휘자 · 음악감독",
-  "email": "mailto:narmgyun@gmail.com",
+  "alternateName": "Narmgyun Kim",
+  "jobTitle": "Conductor & Artistic Director",
+  "email": "mailto:narmgyun@naver.com",
   "telephone": "+82-10-8966-1820",
   "url": "https://narmgyun.github.io/kn-sound/card/",
   "worksFor": { "@type": "Organization", "name": "서울재즈빅밴드 · KN Sound", "url": "https://narmgyun.github.io/kn-sound/" },
@@ -49,18 +49,27 @@
 <style>
 /* ==========================================================================
    김남균 디지털 명함 — mobile-first (390px 기준)
-   Palette: ink #0a0a0b · paper #f6f3ec · brass #c3a05a
+   Palette: ink #0b0909 · burgundy #4b1b1f / #2a0d10 · gold #d4b06a
+   실물 명함(버건디 바탕 · 금박 각인)의 톤을 그대로 옮겼다.
    ========================================================================== */
 :root{
-  --ink:#0a0a0b;
-  --ink-soft:#131315;
+  --ink:#0b0909;
+  --ink-soft:#141011;
   --paper:#f6f3ec;
+  --cream:#f2efe8;
+  --burgundy:#4b1b1f;
+  --burgundy-mid:#3a1216;
+  --burgundy-deep:#2a0d10;
+  --gold:#d4b06a;
+  --gold-bright:#f2e0b0;
+  --gold-deep:#8a6b2f;
   --brass:#c3a05a;
   --brass-deep:#8a6b2f;
-  --cream:#f2efe8;
+  --hair:rgba(212,176,106,.20);
+  --hair-soft:rgba(212,176,106,.11);
   --muted-dark:rgba(242,239,232,.60);
-  --line:rgba(255,255,255,.13);
-  --line-soft:rgba(255,255,255,.07);
+  --line:rgba(212,176,106,.20);
+  --line-soft:rgba(212,176,106,.11);
   --display:"Cormorant Garamond","Times New Roman",serif;
   --sans:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",
          "Malgun Gothic","Segoe UI",Roboto,sans-serif;
@@ -75,7 +84,7 @@ body{
   margin:0;
   min-height:100dvh;
   background:
-    radial-gradient(120% 55% at 50% -6%, #1c1813 0%, rgba(10,10,11,0) 62%),
+    radial-gradient(130% 58% at 50% -4%, rgba(75,27,31,.62) 0%, rgba(11,9,9,0) 66%),
     var(--ink);
   color:var(--cream);
   font-family:var(--sans);
@@ -93,9 +102,22 @@ a{ color:inherit; text-decoration:none; }
 h1,h2,h3,p,ul,dl,dd{ margin:0; }
 ul,dl{ padding:0; list-style:none; }
 
-::selection{ background:var(--brass); color:#1a1408; }
+::selection{ background:var(--gold); color:#2a0d10; }
 
-:focus-visible{ outline:2px solid var(--brass); outline-offset:3px; border-radius:2px; }
+:focus-visible{ outline:2px solid var(--gold); outline-offset:3px; border-radius:2px; }
+
+/* 금박 글자 — 단색 금색을 기본값으로 두고, 지원 브라우저에서는 금속 그라디언트 */
+.foil{
+  color:var(--gold);
+  background:linear-gradient(98deg,#c9a766 0%,#f4e3b4 15%,#dcbe85 31%,#a8813c 49%,#e6cc94 67%,#f7eac5 85%,#c9a766 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));
+}
+@supports not ((-webkit-background-clip:text) or (background-clip:text)){
+  .foil{ -webkit-text-fill-color:currentColor; background:none; }
+}
 
 /* ---------- Card shell --------------------------------------------------- */
 
@@ -103,48 +125,76 @@ ul,dl{ padding:0; list-style:none; }
   position:relative;
   width:100%;
   max-width:100%;
-  background:linear-gradient(180deg,#0d0d0f 0%, #0a0a0b 55%);
+  background:linear-gradient(180deg,#100b0c 0%, #0b0809 58%);
   overflow:hidden;
 }
 
-/* ---------- Photo band --------------------------------------------------- */
+/* ---------- Burgundy · gold name plate (실물 명함 앞면) -------------------- */
 
 .band{
   position:relative;
-  height:138px;
   overflow:hidden;
-  background:var(--ink);
+  padding:26px 26px 22px;
+  text-align:center;
+  background:
+    radial-gradient(105% 92% at 50% -6%, #5d2328 0%, #4b1b1f 36%, #381114 72%, #2a0d10 100%);
+  border-bottom:1px solid rgba(212,176,106,.26);
 }
-.band img{
-  width:100%; height:100%;
-  object-fit:cover;
-  object-position:50% 42%;
-  filter:saturate(.85) contrast(1.02) brightness(.92);
+.band::before{            /* 금박 헤어라인 프레임 */
+  content:"";
+  position:absolute; inset:10px;
+  border:1px solid rgba(212,176,106,.36);
+  pointer-events:none;
 }
-.band::after{
+.band::after{             /* 금속 광택 + 아래쪽 그늘 */
   content:"";
   position:absolute; inset:0;
   background:
-    linear-gradient(180deg, rgba(10,10,11,.55) 0%, rgba(10,10,11,.10) 42%, rgba(10,10,11,.92) 88%, var(--ink) 100%);
+    linear-gradient(103deg,
+      rgba(255,242,210,0) 28%,
+      rgba(255,242,210,.10) 42%,
+      rgba(255,242,210,.015) 51%,
+      rgba(255,242,210,0) 64%),
+    radial-gradient(85% 62% at 50% 118%, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 72%);
+  pointer-events:none;
 }
 
-.brandline{
-  position:absolute; left:0; right:0; bottom:0; z-index:2;
-  display:flex; align-items:baseline; justify-content:space-between;
-  gap:12px;
-  padding:0 20px 12px;
-  font-size:10px;
-  font-weight:500;
-  letter-spacing:.24em;
-  text-transform:uppercase;
-  color:rgba(242,239,232,.66);
-}
-.brandline .mark{
+.plate{ position:relative; z-index:1; }
+
+.plate-since{
   font-family:var(--display);
-  font-size:15px;
-  letter-spacing:.16em;
+  font-size:11.5px;
+  font-weight:600;
+  letter-spacing:.40em;
+  text-indent:.40em;
+  text-transform:uppercase;
+  color:var(--gold);
+}
+.plate-rule{
+  display:block;
+  width:56px; height:1px;
+  margin:8px auto 12px;
+  background:linear-gradient(90deg, rgba(212,176,106,0), var(--gold), rgba(212,176,106,0));
+}
+
+.plate-en{
+  font-family:var(--display);
+  font-weight:600;
+  line-height:1.1;
+  letter-spacing:.055em;
+}
+.plate-en .l1,
+.plate-en .l2{ display:block; white-space:nowrap; }
+.plate-en .l1{ font-size:clamp(27px, 8.4vw, 34px); }
+.plate-en .l2{ font-size:clamp(25px, 8.2vw, 33px); letter-spacing:.062em; margin-top:4px; }
+
+.plate-ko{
+  margin-top:11px;
+  font-size:10.5px;
   font-weight:500;
-  color:var(--brass);
+  letter-spacing:.34em;
+  text-indent:.34em;
+  color:rgba(240,226,193,.82);
 }
 
 /* ---------- Body --------------------------------------------------------- */
@@ -152,11 +202,11 @@ ul,dl{ padding:0; list-style:none; }
 .body{ padding:24px 20px 28px; }
 
 .eyebrow{
-  font-size:10px;
+  font-size:9.5px;
   font-weight:600;
-  letter-spacing:.26em;
+  letter-spacing:.22em;
   text-transform:uppercase;
-  color:var(--brass);
+  color:var(--gold);
 }
 
 h1{
@@ -169,13 +219,23 @@ h1{
 }
 
 .name-en{
-  margin-top:6px;
+  margin-top:7px;
   font-family:var(--display);
-  font-size:14px;
-  font-weight:500;
-  letter-spacing:.34em;
-  text-transform:uppercase;
-  color:var(--brass);
+  font-size:19px;
+  font-weight:600;
+  letter-spacing:.15em;
+  color:var(--gold);
+}
+
+.role-en{
+  margin-top:2px;
+  font-family:var(--display);
+  font-style:italic;
+  font-weight:400;
+  font-size:17px;
+  line-height:1.4;
+  letter-spacing:.015em;
+  color:rgba(242,239,232,.92);
 }
 
 .roles{
@@ -213,7 +273,7 @@ h1{
   font-weight:600;
   letter-spacing:-0.01em;
   cursor:pointer;
-  transition:background .22s var(--ease), border-color .22s var(--ease), color .22s var(--ease);
+  transition:background .22s var(--ease), border-color .22s var(--ease), color .22s var(--ease), filter .22s var(--ease);
 }
 .btn svg{
   width:16px; height:16px; flex:none;
@@ -221,16 +281,20 @@ h1{
   stroke-linecap:round; stroke-linejoin:round;
 }
 .btn--brass{
-  background:var(--brass);
-  border-color:var(--brass);
-  color:#16110a;
+  background:linear-gradient(96deg,#c9a766 0%,#e8d3a1 30%,#d4b06a 58%,#bd9754 100%);
+  border-color:rgba(240,224,180,.72);
+  color:#2a0d10;
 }
-.btn--brass:hover{ background:#d2b473; border-color:#d2b473; }
+.btn--brass:hover{ filter:brightness(1.07); }
 .btn--ghost{
-  border-color:rgba(255,255,255,.19);
+  border-color:rgba(212,176,106,.34);
   color:var(--cream);
 }
-.btn--ghost:hover{ border-color:rgba(195,160,90,.72); color:#fbf9f4; }
+.btn--ghost:hover{
+  border-color:rgba(212,176,106,.78);
+  background:rgba(75,27,31,.42);
+  color:#fbf9f4;
+}
 .btn--wide{ grid-column:1 / -1; }
 .btn:active{ transform:translateY(1px); }
 
@@ -247,7 +311,7 @@ h1{
   font-weight:600;
   letter-spacing:.26em;
   text-transform:uppercase;
-  color:var(--brass);
+  color:var(--gold);
 }
 
 /* 자료 행 */
@@ -282,7 +346,7 @@ h1{
   width:18px;
   text-align:center;
   font-size:12px;
-  color:rgba(195,160,90,.85);
+  color:rgba(212,176,106,.85);
   transition:transform .22s var(--ease);
 }
 .row:hover .row-arrow{ transform:translateX(2px); }
@@ -300,7 +364,7 @@ h1{
   border-radius:2px;
   transition:border-color .22s var(--ease), background .22s var(--ease);
 }
-.channel:hover{ border-color:rgba(195,160,90,.6); background:rgba(195,160,90,.05); }
+.channel:hover{ border-color:rgba(212,176,106,.66); background:rgba(75,27,31,.34); }
 .channel b{
   display:block;
   font-size:12.5px;
@@ -332,7 +396,7 @@ h1{
   content:"";
   position:absolute; left:0; top:.62em;
   width:4px; height:4px; border-radius:50%;
-  background:rgba(195,160,90,.85);
+  background:rgba(212,176,106,.9);
 }
 .bio li strong{ color:#fbf9f4; font-weight:600; }
 .bio li em{ font-style:normal; color:var(--muted-dark); }
@@ -350,7 +414,7 @@ h1{
   color:rgba(242,239,232,.42);
 }
 .foot a{ color:rgba(242,239,232,.60); }
-.foot a:hover{ color:var(--brass); }
+.foot a:hover{ color:var(--gold); }
 
 /* ---------- Toast -------------------------------------------------------- */
 
@@ -363,7 +427,7 @@ h1{
   padding:11px 18px;
   border-radius:2px;
   background:var(--paper);
-  color:#16110a;
+  color:#2a0d10;
   font-size:12.5px;
   font-weight:600;
   letter-spacing:-0.01em;
@@ -380,7 +444,7 @@ h1{
   position:fixed; inset:0; z-index:60;
   display:grid; place-items:center;
   padding:22px;
-  background:rgba(6,6,7,.86);
+  background:rgba(9,6,7,.88);
   -webkit-backdrop-filter:blur(7px);
   backdrop-filter:blur(7px);
 }
@@ -391,6 +455,7 @@ h1{
   max-width:318px;
   padding:22px 22px 18px;
   border-radius:3px;
+  border-top:3px solid var(--burgundy);
   background:var(--paper);
   color:#17171a;
   text-align:center;
@@ -401,7 +466,7 @@ h1{
   font-weight:600;
   letter-spacing:.24em;
   text-transform:uppercase;
-  color:var(--brass-deep);
+  color:var(--gold-deep);
 }
 .modal-name{
   margin-top:8px;
@@ -409,13 +474,22 @@ h1{
   font-weight:600;
   letter-spacing:-0.02em;
 }
+.modal-name span{
+  display:block;
+  margin-top:3px;
+  font-family:var(--display);
+  font-size:13.5px;
+  font-weight:600;
+  letter-spacing:.12em;
+  color:var(--burgundy);
+}
 .qr-frame{
   margin:14px auto 12px;
   padding:10px;
   width:100%;
   max-width:236px;
   background:#fff;
-  border:1px solid rgba(10,10,11,.12);
+  border:1px solid rgba(75,27,31,.16);
   border-radius:2px;
 }
 .qr-frame img{ width:100%; height:auto; }
@@ -430,7 +504,7 @@ h1{
   margin-top:14px;
   width:100%;
   min-height:44px;
-  border:1px solid rgba(10,10,11,.22);
+  border:1px solid rgba(75,27,31,.24);
   border-radius:2px;
   background:none;
   color:#17171a;
@@ -439,7 +513,7 @@ h1{
   font-weight:600;
   cursor:pointer;
 }
-.modal-close:hover{ background:rgba(10,10,11,.05); }
+.modal-close:hover{ background:rgba(75,27,31,.06); }
 
 /* ---------- Desktop ------------------------------------------------------ */
 
@@ -450,19 +524,25 @@ h1{
     justify-content:center;
     padding:52px 24px 60px;
     background:
-      radial-gradient(80% 70% at 50% 0%, #1e1a14 0%, rgba(10,10,11,0) 60%),
+      radial-gradient(90% 70% at 50% 0%, rgba(93,35,40,.72) 0%, rgba(11,9,9,0) 62%),
       var(--ink);
   }
   .card{
     width:452px;
-    border:1px solid rgba(195,160,90,.26);
+    border:1px solid rgba(212,176,106,.30);
     border-radius:3px;
     box-shadow:0 60px 120px -60px rgba(0,0,0,.95), 0 0 0 1px rgba(0,0,0,.4);
   }
-  .band{ height:166px; }
-  .brandline{ padding:0 28px 14px; }
+  .band{ padding:32px 30px 26px; }
+  .band::before{ inset:12px; }
+  .plate-en .l1{ font-size:38px; }
+  .plate-en .l2{ font-size:37px; }
+  .plate-since{ font-size:12.5px; }
+  .plate-ko{ font-size:11px; }
   .body{ padding:30px 28px 30px; }
   h1{ font-size:40px; }
+  .name-en{ font-size:20px; }
+  .role-en{ font-size:18px; }
   .roles{ font-size:14px; }
   .affil{ font-size:13px; }
   .channel b{ font-size:13px; }
@@ -479,18 +559,20 @@ h1{
 <main class="card" id="card">
 
   <div class="band">
-    <img src="../assets/hero-stage.jpg" alt="" width="1200" height="800" fetchpriority="high" decoding="async">
-    <div class="brandline">
-      <span class="mark">KN Sound</span>
-      <span>Seoul</span>
+    <div class="plate">
+      <p class="plate-since">SINCE 2007</p>
+      <span class="plate-rule" aria-hidden="true"></span>
+      <p class="plate-en"><span class="l1 foil">SEOUL</span><span class="l2 foil">JAZZ BIGBAND</span></p>
+      <p class="plate-ko">서울재즈빅밴드</p>
     </div>
   </div>
 
   <div class="body">
 
-    <p class="eyebrow">Digital Business Card</p>
+    <p class="eyebrow">SINCE 2007 &middot; SEOUL JAZZ BIGBAND</p>
     <h1>김남균</h1>
-    <p class="name-en">Kim Namgyun</p>
+    <p class="name-en">Narmgyun Kim</p>
+    <p class="role-en">Conductor &amp; Artistic Director</p>
 
     <p class="roles">작곡가 &middot; 편곡가 &middot; 지휘자 &middot; 음악감독</p>
     <p class="affil">서울재즈빅밴드 단장 &middot; KN Sound 대표</p>
@@ -500,7 +582,7 @@ h1{
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.2l1.5 3.6-1.8 1.3a11 11 0 0 0 5.1 5.1l1.3-1.8 3.6 1.5v2.2a2.5 2.5 0 0 1-2.8 2.5C10.4 17.2 6.8 13.6 4.1 6.3A2.5 2.5 0 0 1 6.6 3.5Z"/></svg>
         전화
       </a>
-      <a class="btn btn--ghost" href="mailto:narmgyun@gmail.com" aria-label="이메일 보내기 narmgyun@gmail.com">
+      <a class="btn btn--ghost" href="mailto:narmgyun@naver.com" aria-label="이메일 보내기 narmgyun@naver.com">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.6"/><path d="m3.8 7 8.2 6 8.2-6"/></svg>
         이메일
       </a>
@@ -595,7 +677,7 @@ h1{
 <div class="modal" id="qrModal" hidden role="dialog" aria-modal="true" aria-labelledby="qrTitle">
   <div class="modal-card">
     <p class="modal-label" id="qrTitle">QR &middot; 명함 링크</p>
-    <p class="modal-name">김남균 &middot; KIM NAMGYUN</p>
+    <p class="modal-name">김남균 <span>Narmgyun Kim</span></p>
     <div class="qr-frame">
       <img src="qr.svg" alt="김남균 디지털 명함 링크 QR 코드" width="236" height="236" loading="lazy">
     </div>
