@@ -1249,7 +1249,10 @@ function init() {
   showView("loading");
 
   // Google redirect(모바일) 결과 처리 — 리스너를 먼저 등록해 getRedirectResult가 늦어도 화면이 멈추지 않게 한다.
-  getRedirectResult(auth).catch(err => {
+  getRedirectResult(auth).then(res => {
+    window.__knDebug = { redirect: res && res.user ? ("user:" + res.user.email) : "none" };
+  }).catch(err => {
+    window.__knDebug = { redirect: "error:" + (err && err.code) };
     showView("auth");
     showAuthMsg(authErrorText(err));
   });
@@ -1258,6 +1261,7 @@ function init() {
 
   onAuthStateChanged(auth, async user => {
     if (state.pendingSignup && user) return; // 가입 문서를 쓰는 중에는 잠시 대기
+    window.__knDebug = Object.assign(window.__knDebug || {}, { auth: user ? ("user:" + user.email) : "null" });
     try {
       await boot(user);
     } catch (err) {
