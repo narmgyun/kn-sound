@@ -640,7 +640,8 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   font-family:var(--display);
   font-size:.84rem; font-weight:600; letter-spacing:.04em;
   color:rgba(195,160,90,.72);
-  font-variant-numeric:tabular-nums;
+  font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:"lnum" 1, "tnum" 1;
 }
 
 .concert-actions{
