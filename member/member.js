@@ -192,7 +192,11 @@ async function loadProfile(uid) {
     try {
       const snap = await getDoc(doc(db, "users", uid));
       if (snap.exists()) return Object.assign({ id: snap.id }, snap.data());
-    } catch (e) { console.warn("profile load", e); }
+      return null;
+    } catch (e) {
+      console.warn("profile load", e);
+      window.__knBootErr = "load:" + (e && (e.code || e.message));
+    }
     await new Promise(r => setTimeout(r, 350));
   }
   return null;
@@ -419,7 +423,10 @@ async function boot(user) {
         createdAt: serverTimestamp()
       });
       profile = await loadProfile(user.uid);
-    } catch (e) { console.warn("admin profile create", e); }
+    } catch (e) {
+      console.warn("admin profile create", e);
+      window.__knBootErr = "create:" + (e && (e.code || e.message));
+    }
   }
 
   if (!profile) {
