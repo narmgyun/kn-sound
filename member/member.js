@@ -441,6 +441,8 @@ async function boot(user) {
 }
 
 function logout() {
+  const pw = $("liPassword"); if (pw) pw.value = "";
+  const pw2 = $("suPassword"); if (pw2) pw2.value = "";
   signOut(auth).catch(e => console.warn("logout", e));
 }
 
