@@ -4,7 +4,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, updateProfile, sendPasswordResetEmail, GoogleAuthProvider,
+  signOut, updateProfile, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup,
   signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
@@ -319,9 +319,18 @@ async function handleGoogle() {
   showAuthMsg("");
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
+  // GitHub Pages의 authDomain(firebaseapp.com)은 앱 도메인과 달라 redirect 방식은
+  // 최신 브라우저의 3rd-party storage 차단 때문에 실패한다. popup을 먼저 쓰고 막힌 경우에만 redirect.
   try {
-    await signInWithRedirect(auth, provider);
+    await signInWithPopup(auth, provider);
   } catch (err) {
+    const code = err && err.code;
+    if (code === "auth/cancelled-popup-request" || code === "auth/popup-closed-by-user" || code === "auth/user-cancelled") return;
+    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+      try { await signInWithRedirect(auth, provider); }
+      catch (e2) { showAuthMsg(authErrorText(e2)); }
+      return;
+    }
     showAuthMsg(authErrorText(err));
   }
 }
@@ -400,8 +409,8 @@ async function boot(user) {
 
   let profile = await loadProfile(user.uid);
 
-  // 관리자(김남균 단장)는 Google 로그인 시 admin 프로필을 자동 생성
-  if (!profile && user.email === ADMIN_EMAIL && user.emailVerified) {
+  // 관리자(김남균 단장)는 로그인 시 admin 프로필을 자동 생성
+  if (!profile && user.email === ADMIN_EMAIL) {
     try {
       await setDoc(doc(db, "users", user.uid), {
         email: user.email,
@@ -1249,10 +1258,7 @@ function init() {
   showView("loading");
 
   // Google redirect(모바일) 결과 처리 — 리스너를 먼저 등록해 getRedirectResult가 늦어도 화면이 멈추지 않게 한다.
-  getRedirectResult(auth).then(res => {
-    window.__knDebug = { redirect: res && res.user ? ("user:" + res.user.email) : "none" };
-  }).catch(err => {
-    window.__knDebug = { redirect: "error:" + (err && err.code) };
+  getRedirectResult(auth).then(() => {}).catch(err => {
     showView("auth");
     showAuthMsg(authErrorText(err));
   });
@@ -1261,7 +1267,6 @@ function init() {
 
   onAuthStateChanged(auth, async user => {
     if (state.pendingSignup && user) return; // 가입 문서를 쓰는 중에는 잠시 대기
-    window.__knDebug = Object.assign(window.__knDebug || {}, { auth: user ? ("user:" + user.email) : "null" });
     try {
       await boot(user);
     } catch (err) {
