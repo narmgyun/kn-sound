@@ -4,8 +4,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, updateProfile, sendPasswordResetEmail, GoogleAuthProvider, signInWithRedirect,
-  getRedirectResult, setPersistence, browserLocalPersistence
+  signOut, updateProfile, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup,
+  signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection,
@@ -316,9 +316,22 @@ async function handleGoogle() {
   showAuthMsg("");
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+  if (isMobile) {
+    try { await signInWithRedirect(auth, provider); }
+    catch (err) { showAuthMsg(authErrorText(err)); }
+    return;
+  }
+
   try {
-    await signInWithRedirect(auth, provider);
+    await signInWithPopup(auth, provider);
   } catch (err) {
+    if (err && (err.code === "auth/cancelled-popup-request" || err.code === "auth/popup-closed-by-user" || err.code === "auth/user-cancelled")) return;
+    if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+      try { await signInWithRedirect(auth, provider); } catch (e2) { showAuthMsg(authErrorText(e2)); }
+      return;
+    }
     showAuthMsg(authErrorText(err));
   }
 }
@@ -1245,18 +1258,31 @@ function init() {
   syncOnboardType();
   showView("loading");
 
-  // Google redirect result (오류 메시지 표시용)
+  // Google redirect(모바일) 결과 처리 — 리스너를 먼저 등록해 getRedirectResult가 늦어도 화면이 멈추지 않게 한다.
   getRedirectResult(auth).catch(err => {
     showView("auth");
     showAuthMsg(authErrorText(err));
   });
 
-  setPersistence(auth, browserLocalPersistence).catch(() => {}).finally(() => {
-    onAuthStateChanged(auth, async user => {
-      if (state.pendingSignup && user) return; // 가입 문서를 쓰는 중에는 잠시 대기
+  setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+  onAuthStateChanged(auth, async user => {
+    if (state.pendingSignup && user) return; // 가입 문서를 쓰는 중에는 잠시 대기
+    try {
       await boot(user);
-    });
+    } catch (err) {
+      console.warn("boot failed", err);
+      showView("auth");
+      showAuthMsg("회원 정보를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.");
+    }
   });
+
+  // 안전장치: 로딩 화면이 오래 머물면 안내 문구 표시
+  setTimeout(() => {
+    if (!views.loading.hidden) {
+      views.loading.textContent = "로그인 상태를 확인하는 중입니다… 이 화면이 계속되면 새로고침해 주세요.";
+    }
+  }, 12000);
 }
 
 init();
