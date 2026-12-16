@@ -784,7 +784,8 @@ function renderApp() {
       { id: "admin-members", label: "승인 · 회원", render: renderAdminMembers },
       { id: "admin-notices", label: "팬 공지", render: renderAdminNotices },
       { id: "admin-resources", label: "뮤지션 자료", render: renderAdminResources },
-      { id: "admin-thoughts", label: "생각 게시판", render: renderAdminThoughts }
+      { id: "admin-thoughts", label: "생각 게시판", render: renderAdminThoughts },
+      { id: "admin-stats", label: "방문자 통계", render: renderAdminStats }
     ]);
   } else if (p.role === "musician") {
     setTabs([
@@ -1560,6 +1561,145 @@ async function renderAdminThoughts(panel) {
   }
 
   refresh();
+}
+
+/* ---------------------------------------------------------------------------
+   Admin: visitor statistics — site_stats/{YYYY-MM-DD} (KST, written by stats.js)
+   --------------------------------------------------------------------------- */
+function kstDateKey(date) {
+  const d = date || new Date();
+  try {
+    const s = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  } catch { /* fall through */ }
+  const kst = new Date(d.getTime() + 9 * 3600 * 1000);
+  const pad = n => (n < 10 ? "0" : "") + n;
+  return kst.getUTCFullYear() + "-" + pad(kst.getUTCMonth() + 1) + "-" + pad(kst.getUTCDate());
+}
+
+function kstDateDaysAgo(days) {
+  return kstDateKey(new Date(Date.now() - days * 86400000));
+}
+
+function statNum(v) {
+  return (typeof v === "number" && isFinite(v) && v >= 0) ? v : 0;
+}
+
+const STAT_PAGES = [
+  { id: "home", label: "홈페이지", path: "/" },
+  { id: "card", label: "웹 명함", path: "/card/" },
+  { id: "member", label: "회원 공간", path: "/member/" }
+];
+
+function statDateLabel(id, isToday) {
+  if (isToday) return "오늘 · " + id.slice(5).replace("-", ".");
+  const d = new Date(id + "T00:00:00+09:00");
+  if (Number.isNaN(d.getTime())) return id;
+  const wd = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
+  return id.slice(5).replace("-", ".") + " (" + wd + ")";
+}
+
+function statsSummaryCard(label, value, sub) {
+  return h("div", { class: "stat-card" },
+    h("p", { class: "stat-label" }, label),
+    h("p", { class: "stat-value" }, value.toLocaleString("ko-KR")),
+    h("p", { class: "stat-sub" }, sub)
+  );
+}
+
+async function renderAdminStats(panel) {
+  const refreshBtn = h("button", { type: "button", id: "statsRefresh", class: "btn btn--outline btn--sm" }, "새로고침");
+  panel.appendChild(h("div", { class: "panel-head stats-head" },
+    h("div", null,
+      h("h2", { class: "panel-title" }, "방문자 통계"),
+      h("p", { class: "panel-sub" }, "홈페이지 · 웹 명함 · 회원 공간의 일별 방문자와 페이지 조회입니다. 한국 시간 기준이며, 통계는 단장님만 볼 수 있습니다.")
+    ),
+    refreshBtn
+  ));
+
+  const body = h("div", { class: "stats-body" }, h("p", { class: "empty" }, "불러오는 중…"));
+  panel.appendChild(body);
+  refreshBtn.addEventListener("click", () => refresh(true));
+
+  async function refresh(manual) {
+    if (manual) {
+      clear(body);
+      body.appendChild(h("p", { class: "empty" }, "불러오는 중…"));
+    }
+    const docs = await fetchCollection("site_stats");
+    const byDate = new Map();
+    docs.forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d.id)) byDate.set(d.id, d); });
+
+    const today = kstDateKey();
+    const days14 = [];
+    for (let i = 0; i < 14; i++) days14.push(kstDateDaysAgo(i));
+    const days7 = days14.slice(0, 7);
+    const allDates = Array.from(byDate.keys());
+
+    const get = (dateId, field) => { const d = byDate.get(dateId); return d ? statNum(d[field]) : 0; };
+    const sum = (ids, field) => ids.reduce((acc, id) => acc + get(id, field), 0);
+    const fmt = n => n.toLocaleString("ko-KR");
+
+    const todayUnique = get(today, "unique");
+    const todayViews = get(today, "views");
+    const weekUnique = sum(days7, "unique");
+    const weekViews = sum(days7, "views");
+    const totalUnique = sum(allDates, "unique");
+    const totalViews = sum(allDates, "views");
+
+    clear(body);
+
+    body.appendChild(h("div", { class: "stats-grid" },
+      statsSummaryCard("오늘 방문자", todayUnique, "페이지 조회 " + fmt(todayViews) + "회"),
+      statsSummaryCard("최근 7일 방문자", weekUnique, "페이지 조회 " + fmt(weekViews) + "회"),
+      statsSummaryCard("누적 방문자", totalUnique, "페이지 조회 " + fmt(totalViews) + "회")
+    ));
+
+    body.appendChild(h("section", { class: "card stats-card" },
+      h("p", { class: "card-title" }, "페이지별 방문자"),
+      h("div", { class: "stats-pages" },
+        STAT_PAGES.map(pg => h("div", { class: "stats-page" },
+          h("p", { class: "stats-page-name" }, pg.label, h("span", { class: "stats-page-path" }, pg.path)),
+          h("dl", { class: "stats-page-nums" },
+            h("div", null, h("dt", null, "오늘"), h("dd", null, fmt(get(today, pg.id + "_unique")) + "명 · 조회 " + fmt(get(today, pg.id + "_views")) + "회")),
+            h("div", null, h("dt", null, "최근 7일"), h("dd", null, fmt(sum(days7, pg.id + "_unique")) + "명")),
+            h("div", null, h("dt", null, "누적"), h("dd", null, fmt(sum(allDates, pg.id + "_unique")) + "명"))
+          )
+        ))
+      )
+    ));
+
+    const cell = (dateId, field) => byDate.has(dateId) ? fmt(get(dateId, field)) : "–";
+    const rows = days14.map((id, idx) => h("tr", { class: id === today ? "is-today" : null },
+      h("th", { scope: "row" }, statDateLabel(id, idx === 0)),
+      h("td", null, cell(id, "home_unique")),
+      h("td", null, cell(id, "card_unique")),
+      h("td", null, cell(id, "member_unique")),
+      h("td", null, cell(id, "unique")),
+      h("td", null, cell(id, "views"))
+    ));
+
+    body.appendChild(h("section", { class: "card stats-card" },
+      h("p", { class: "card-title" }, "최근 14일 일별 내역"),
+      h("div", { class: "stats-table-wrap" },
+        h("table", { class: "stats-table" },
+          h("thead", null, h("tr", null,
+            h("th", { scope: "col" }, "날짜"),
+            h("th", { scope: "col" }, "홈페이지"),
+            h("th", { scope: "col" }, "웹 명함"),
+            h("th", { scope: "col" }, "회원 공간"),
+            h("th", { scope: "col" }, "방문자"),
+            h("th", { scope: "col" }, "조회")
+          )),
+          h("tbody", null, rows)
+        )
+      ),
+      h("p", { class: "stats-note" }, "방문자 = 같은 브라우저에서 그날 처음 들어온 분(고유 방문), 조회 = 페이지가 열린 횟수. 페이지별 숫자는 그 페이지에 그날 처음 들어온 분 기준입니다. \u201c–\u201d는 기록이 없는 날입니다."),
+      docs.length === 0 ? h("p", { class: "stats-note" }, "아직 기록된 방문이 없습니다. 방문자가 페이지를 열면 자동으로 기록됩니다.") : null
+    ));
+  }
+
+  refresh(false);
 }
 
 /* ---------------------------------------------------------------------------

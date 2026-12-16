@@ -617,6 +617,43 @@
   color:var(--muted);
 }
 
+/* ---------- Admin: visitor statistics ----------------------------------- */
+
+.stats-head{ display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; }
+.stats-body{ display:grid; gap:clamp(14px,2vw,20px); }
+.stats-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.stat-card{
+  background:#fffdf8; border:1px solid var(--paper-line); border-radius:2px;
+  padding:clamp(16px,2vw,22px);
+}
+.stat-label{ margin:0; font-size:.72rem; font-weight:600; letter-spacing:.1em; color:var(--brass-deep); }
+.stat-value{
+  margin:8px 0 4px; font-family:var(--display); font-size:clamp(2rem,4vw,2.6rem); line-height:1.05;
+  letter-spacing:-.02em; color:var(--ink); font-variant-numeric:lining-nums;
+}
+.stat-sub{ margin:0; font-size:.74rem; color:var(--muted); }
+
+.stats-card{ padding:clamp(18px,2.4vw,26px); }
+.stats-pages{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.stats-page{ border:1px solid var(--paper-line); border-radius:2px; background:#fff; padding:14px 16px; display:grid; gap:10px; }
+.stats-page-name{ margin:0; font-size:.92rem; font-weight:600; letter-spacing:-.02em; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; }
+.stats-page-path{ font-size:.68rem; font-weight:500; letter-spacing:.02em; color:var(--muted); }
+.stats-page-nums{ margin:0; display:grid; gap:6px; }
+.stats-page-nums > div{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; border-top:1px dashed var(--paper-line); padding-top:6px; }
+.stats-page-nums dt{ font-size:.72rem; color:var(--muted); }
+.stats-page-nums dd{ margin:0; font-size:.82rem; font-weight:600; color:var(--text); font-variant-numeric:tabular-nums; text-align:right; }
+
+.stats-table-wrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+.stats-table{ width:100%; border-collapse:collapse; font-size:.82rem; font-variant-numeric:tabular-nums; }
+.stats-table th, .stats-table td{ padding:8px 10px; text-align:right; border-bottom:1px solid var(--paper-line); white-space:nowrap; }
+.stats-table thead th{ font-size:.68rem; font-weight:600; letter-spacing:.06em; color:var(--brass-deep); border-bottom-color:rgba(10,10,11,.25); }
+.stats-table th:first-child, .stats-table td:first-child{ text-align:left; }
+.stats-table tbody th{ font-weight:500; color:var(--text); }
+.stats-table tbody tr.is-today{ background:rgba(195,160,90,.10); }
+.stats-table tbody tr.is-today th{ font-weight:600; }
+.stats-table tbody td{ color:var(--text); }
+.stats-note{ margin:12px 0 0; font-size:.72rem; line-height:1.6; color:var(--muted); }
+
 /* ---------- Responsive --------------------------------------------------- */
 
 @media (max-width:1024px){
@@ -629,6 +666,7 @@
   .member-hero{ padding-top:calc(var(--header-h) + 40px); }
   .member-tabs{ gap:0; }
   .member-tab{ padding:10px 11px; font-size:.82rem; }
+  .stats-pages{ grid-template-columns:1fr; }
 }
 
 @media (max-width:560px){
@@ -642,4 +680,6 @@
   .auth-card, .onboard, .card, .item, .thought-item, .sched{ padding:16px; }
   .member-collab{ padding:16px 16px; }
   .photo-thumb{ width:72px; height:72px; }
+  .stats-grid{ grid-template-columns:1fr; }
+  .stats-table th, .stats-table td{ padding:7px 8px; font-size:.78rem; }
 }

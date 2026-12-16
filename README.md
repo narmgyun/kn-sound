@@ -15,6 +15,7 @@ kn-sound-web/
   index.html        페이지 본문(전부 여기 있음)
   styles.css        디자인·반응형
   script.js         헤더 상태, 모바일 메뉴, 스크롤 등장 효과
+  stats.js          방문자 통계(Firestore REST, 홈·웹 명함·회원 공간 공용)
   CNAME             GitHub Pages 커스텀 도메인 (knsoundmusic.com)
   robots.txt
   assets/
@@ -29,6 +30,7 @@ kn-sound-web/
     index.html      회원 공간 (팬·소속 뮤지션 가입/로그인, 단장님 관리자 탭)
     member.css      회원 포털 스타일 (홈페이지 토큰 재사용)
     member.js       Firebase Auth + Cloud Firestore (Spark 무료 플랜) 연동
+  card/             디지털 명함 (단독 1페이지, index.html)
 ```
 
 ## 회원 공간 (Firebase)
@@ -42,12 +44,23 @@ kn-sound-web/
   연주 프로필은 `bio`(최대 1200자). 가입 화면·Google 온보딩·내 프로필·관리자 승인 목록 모두 같은 형식을 쓴다.
 - 관리자: `narmgyun@gmail.com`. Firebase Auth에 이메일/비밀번호 계정이 등록되어 있어 Google 로그인(팝업 허용 필요) 또는
   로그인 화면의 「비밀번호를 잊으셨나요?」로 비밀번호를 설정한 뒤 이메일 로그인할 수 있다.
-  관리자 탭에서 뮤지션 승인·거절, 팬 공지 등록, 뮤지션 일정·콜타임·악보 링크 등록(기본 일정 3개 시드 버튼 포함), 생각 게시판 관리.
+  관리자 탭에서 뮤지션 승인·거절, 팬 공지 등록, 뮤지션 일정·콜타임·악보 링크 등록(기본 일정 3개 시드 버튼 포함), 생각 게시판 관리, 방문자 통계 확인.
 - 참고: GitHub Pages(`narmgyun.github.io`)는 Firebase `authDomain`(firebaseapp.com)과 도메인이 달라
   `signInWithRedirect`가 최신 브라우저의 3rd-party storage 차단으로 동작하지 않는다(공식 문서 redirect-best-practices).
   그래서 Google 로그인은 `signInWithPopup`을 먼저 쓰고 팝업이 차단된 경우에만 redirect로 넘어가다.
 - 보안 규칙 원본: `work/kn-sound-web/firestore.rules` (콘솔 Firestore 규칙 탭에 게시된 내용과 동일).
 - Firebase 웹 설정값(`firebaseConfig`)은 `member/member.js` 안에 있으며 클라이언트 공개용 값이다.
+
+## 방문자 통계 (Firebase Firestore, 무료)
+
+- `stats.js`를 홈페이지(`/`), 웹 명함(`/card/`), 회원 공간(`/member/`)이 함께 불러온다. 페이지 주소(`/card/`, `/member/`, 그 외는 홈)로 페이지를 구분하며, `<html data-kn-page="home|card|member">`로 덮어쓸 수도 있다.
+- Firebase SDK 없이 Firestore REST(`documents:commit`)만 가볍게 호출하고, 실패해도 페이지 동작에 영향이 없도록 모두 `try/catch`로 감싸 두었다.
+- 컬렉션 `site_stats/{YYYY-MM-DD}` (한국 시간 날짜). 필드는 정수 카운터 8개뿐이다:
+  `unique`(그날 그 브라우저의 첫 방문 1회) · `views`(페이지가 열린 횟수) ·
+  `home_unique`·`home_views` · `card_unique`·`card_views` · `member_unique`·`member_views`.
+- 브라우저 `localStorage`의 `kn_stats_v1:unique:{날짜}`·`kn_stats_v1:page:{페이지}:{날짜}` 표시로 같은 날 여러 번 새로고침해도 고유 방문(`unique`)은 한 번만 올라간다. 페이지 조회(`views`)는 페이지가 열릴 때마다 1씩 올라간다.
+- 보안 규칙(`site_stats`): 읽기는 관리자(`narmgyun@gmail.com`)만. 쓰기는 누구나 가능하되 날짜 형식인 문서 id, 허용된 8개 정수 필드만, 한 번의 쓰기에서 필드마다 `+1` 또는 `+0`만 허용한다(음수·문자열·임의 값·delete 차단).
+- 관리자 화면(`/member/` → 「방문자 통계」 탭): 오늘 방문자 · 최근 7일 방문자 · 누적 방문자, 페이지별(홈페이지/웹 명함/회원 공간) 오늘·7일·누적, 최근 14일 일별 표, 새로고침 버튼.
 
 ## 로컬에서 보기
 
