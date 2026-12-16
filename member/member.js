@@ -4,7 +4,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, updateProfile, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup,
+  signOut, updateProfile, sendPasswordResetEmail, GoogleAuthProvider,
   signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
@@ -199,17 +199,20 @@ async function loadProfile(uid) {
 }
 
 async function fetchCollection(name, filters) {
-  try {
-    const col = collection(db, name);
-    const q = filters && filters.length ? query(col, ...filters.map(f => where(f[0], f[1], f[2]))) : col;
-    const snap = await getDocs(q);
-    const list = [];
-    snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data())));
-    return list;
-  } catch (e) {
-    console.warn("fetch " + name, e);
-    return [];
+  const col = collection(db, name);
+  const q = filters && filters.length ? query(col, ...filters.map(f => where(f[0], f[1], f[2]))) : col;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const snap = await getDocs(q);
+      const list = [];
+      snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data())));
+      return list;
+    } catch (e) {
+      console.warn("fetch " + name + " (attempt " + (attempt + 1) + ")", e);
+      if (attempt === 0) await new Promise(r => setTimeout(r, 700));
+    }
   }
+  return [];
 }
 
 /* ---------------------------------------------------------------------------
@@ -316,22 +319,9 @@ async function handleGoogle() {
   showAuthMsg("");
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-
-  if (isMobile) {
-    try { await signInWithRedirect(auth, provider); }
-    catch (err) { showAuthMsg(authErrorText(err)); }
-    return;
-  }
-
   try {
-    await signInWithPopup(auth, provider);
+    await signInWithRedirect(auth, provider);
   } catch (err) {
-    if (err && (err.code === "auth/cancelled-popup-request" || err.code === "auth/popup-closed-by-user" || err.code === "auth/user-cancelled")) return;
-    if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
-      try { await signInWithRedirect(auth, provider); } catch (e2) { showAuthMsg(authErrorText(e2)); }
-      return;
-    }
     showAuthMsg(authErrorText(err));
   }
 }
