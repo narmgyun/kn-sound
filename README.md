@@ -21,10 +21,11 @@ kn-sound-web/
   assets/
     hero-stage.jpg  히어로 배경 (AI 생성 이미지, 편집 자유)
     brass-detail.jpg 소개 섹션 이미지
+    janus-20270115-poster.jpg  2027.01.15 야누스 특별 공연(게스트 이정선) 포스터 (원본 1440×1800 → 1080×1350 최적화)
     janus-20261218-poster.jpg  2026.12.18 야누스 특별 공연 포스터 (원본 1440×1800 → 1080×1350 최적화)
     eumsound-20261206.jpg  #studio 녹음 현장 사진 (2048×1154 → 1200×676, q86)
     hoimang-preview.mp3  〈희망태평가〉 미리듣기 30초 (5번 테이크 80~110초, 페이드 인·아웃, 192k)
-    archive-*.jpg   #archive(지난 주요 무대) 12개 카드 이미지 — 4:3 카드 프레임
+    archive-*.jpg   #archive(지난 주요 무대) 13개 카드 이미지 — 4:3 카드 프레임
     favicon.svg
   member/
     index.html      회원 공간 (팬·소속 뮤지션 가입/로그인, 단장님 관리자 탭)
