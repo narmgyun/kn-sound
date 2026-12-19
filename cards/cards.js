@@ -1050,7 +1050,7 @@ function renderEditor(host) {
     row.querySelector(".lr-label").focus();
   });
 
-  const pdfPick = h("input", { id: "cfPdf", type: "file", accept: ".pdf,application/pdf" });
+  const pdfPick = h("input", { id: "cfPdf", type: "file", accept: ".pdf,application/pdf", hidden: true });
   pdfPick.addEventListener("change", onPdfPick);
   const pdfStatus = h("div", { id: "pdfStatus" });
   const pdfBox = h("div", { class: "pdf-box" }, pdfStatus,
