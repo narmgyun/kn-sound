@@ -32,6 +32,10 @@ kn-sound-web/
     member.css      회원 포털 스타일 (홈페이지 토큰 재사용)
     member.js       Firebase Auth + Cloud Firestore (Spark 무료 플랜) 연동
   card/             디지털 명함 (단독 1페이지, index.html)
+  cards/
+    index.html      웹 명함 카드 앱 (내 명함 만들기·관리, 1:1 메시지·파일 전송)
+    cards.css       카드 앱 스타일 (명함 테마 3종: 버건디 & 금박 · 잉크 블랙 & 브라스 · 아이보리 & 잉크)
+    cards.js        Firebase Auth + Cloud Firestore 연동 (public_cards · card_threads)
 ```
 
 ## 회원 공간 (Firebase)
@@ -62,6 +66,21 @@ kn-sound-web/
 - 브라우저 `localStorage`의 `kn_stats_v1:unique:{날짜}`·`kn_stats_v1:page:{페이지}:{날짜}` 표시로 같은 날 여러 번 새로고침해도 고유 방문(`unique`)은 한 번만 올라간다. 페이지 조회(`views`)는 페이지가 열릴 때마다 1씩 올라간다.
 - 보안 규칙(`site_stats`): 읽기는 관리자(`narmgyun@gmail.com`)만. 쓰기는 누구나 가능하되 날짜 형식인 문서 id, 허용된 8개 정수 필드만, 한 번의 쓰기에서 필드마다 `+1` 또는 `+0`만 허용한다(음수·문자열·임의 값·delete 차단).
 - 관리자 화면(`/member/` → 「방문자 통계」 탭): 오늘 방문자 · 최근 7일 방문자 · 누적 방문자, 페이지별(홈페이지/웹 명함/회원 공간) 오늘·7일·누적, 최근 14일 일별 표, 새로고침 버튼.
+
+## 웹 명함 카드 앱 (`/cards/`, Firebase)
+
+- 주소: `https://narmgyun.github.io/kn-sound/cards/` · 샘플 명함 `?id=sample` · 내 명함 `?id=<내 계정 ID 또는 주소 별칭>`
+- 회원 공간과 같은 Firebase 프로젝트(`kn-sound-web`)의 Auth(이메일/비밀번호 + Google)를 쓰고, 명함과 메시지는 Firestore에 저장한다(Spark 무료, Storage 미사용).
+- **내 명함 만들기·관리**: 이름(국문/영문)·직함·파트/악기·소속·전화·이메일·한 줄 소개, 테마 3종 선택, 약력·포트폴리오 요약(줄 단위 목록), 외부 링크(최대 12개), 소용량 PDF 직접 첨부(500KB 이하 → data URL), 주소 별칭(영문 소문자·숫자·하이픈 3~30자, 선택).
+  - 컬렉션 `public_cards/{uid}`: 누구나 읽기 가능(공개 명함), 쓰기·삭제는 본인 계정(`request.auth.uid == uid`)만(관리자 삭제 예외).
+  - 내 명함 화면: 공개 주소 복사, 전화번호/이메일 입력 → 문자(`sms:`)·메일(`mailto:`)·공유(`navigator.share`, 미지원 시 문구+링크 복사) 원클릭 발송, 연락처(.vcf) 다운로드, QR 코드(qrcode-generator CDN).
+- **1:1 메시지·파일**: 공개 명함 하단 「메시지 · 파일 보내기」 → 로그인 후 명함 주인과 대화방 `card_threads/{threadId}`(threadId = 두 uid 정렬 결합)를 열고 실시간(`onSnapshot`) 채팅.
+  - 메시지 `card_threads/{threadId}/messages/{msgId}`: `senderUid`·`senderName`·`text`(≤2000자, URL 자동 링크)·선택 `attachment`(`kind: image|file`, `name`, `size`, `mime`, `data` data URL ≤750,000자)·`createdMs`·`createdAt`.
+  - 이미지: `<input type=file accept=image/*>` → 캔버스로 긴 변 최대 900px·150KB 이하 JPEG 자동 압축.
+  - 문서/PDF: `.pdf,.txt,.doc,.docx,.musicxml,.xml,.mid` → 500KB 이하만 data URL 저장(말풍선에서 파일명·크기·원클릭 다운로드), 500KB 초과 시 클라우드 링크 안내.
+  - 명함 주인 「메시지함」 탭: `ownerUid == me`·`visitorUid == me` 두 쿼리(복합 색인 불필요)를 합쳐 최신순 표시, 안 읽음 점(`lastSender != me && readAt[me] < updatedMs`), 대화 열면 `readAt.{uid}` 갱신.
+- **보안 규칙**(`work/kn-sound-web/firestore.rules`): `public_cards` 읽기 공개·쓰기 본인만(필드 길이·테마·링크 수·PDF 크기 검증), `card_threads`·`messages`는 `participants`(2명) 참여자만 읽기/생성(메시지 `senderUid == request.auth.uid`, 텍스트 ≤2000자·첨부 data URL ≤750,000자, 수정 불가·본인 메시지만 삭제). 메시지 읽기·쓰기는 부모 대화방 `get()` 으로 참여 여부 확인.
+- 참고: 이 페이지는 방문자 통계(`stats.js`)를 싣지 않는다(`/cards/`가 홈 통계로 잡히지 않도록).
 
 ## 로컬에서 보기
 
