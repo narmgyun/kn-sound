@@ -1234,23 +1234,14 @@ function startThreadsListener() {
   stopThreadsListener();
   const me = state.user;
   if (!me) return;
-  const col = collection(db, "card_threads");
-  const ownerMap = new Map(), visitorMap = new Map();
-  const unsubs = [];
-  const emit = () => {
-    const merged = new Map([...visitorMap, ...ownerMap]);
-    state.threads = Array.from(merged.values()).sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
+  // participants 배열(array-contains) 한 번의 쿼리 — 보안 규칙의 list 조건과 그대로 대응, 복합 색인 불필요
+  state.threadsUnsub = onSnapshot(query(collection(db, "card_threads"), where("participants", "array-contains", me.uid)), snap => {
+    state.threads = snap.docs
+      .map(d => Object.assign({ id: d.id }, d.data()))
+      .sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
     renderInbox();
     updateInboxDot();
-  };
-  const listen = (field, map) => onSnapshot(query(col, where(field, "==", me.uid)), snap => {
-    map.clear();
-    snap.docs.forEach(d => map.set(d.id, Object.assign({ id: d.id }, d.data())));
-    emit();
-  }, err => { console.warn("threads listener (" + field + ")", err); });
-  unsubs.push(listen("ownerUid", ownerMap));
-  unsubs.push(listen("visitorUid", visitorMap));
-  state.threadsUnsub = () => unsubs.forEach(u => { try { u(); } catch { /* ignore */ } });
+  }, err => { console.warn("threads listener", err); });
 }
 
 function stopThreadsListener() {
