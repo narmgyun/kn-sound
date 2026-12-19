@@ -354,6 +354,7 @@ const state = {
   threadReadAt: {},
   pendingAttachment: null,
   pendingIntent: null,      // { type:'message', card:{id,name} }
+  pendingName: "",          // 가입 직후 displayName 반영 전까지 쓰는 이름
   sending: false,
   forceScroll: false
 };
@@ -692,10 +693,13 @@ async function handleSignup(e) {
   if (!isEmail(email)) { showAuthMsg("이메일 형식을 확인해 주세요."); return; }
   if (password.length < 6) { showAuthMsg("비밀번호는 6자 이상이어야 합니다."); return; }
   try {
+    state.pendingName = name;
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     try { await updateProfile(cred.user, { displayName: name }); } catch { /* optional */ }
+    state.pendingName = "";
     if (auth.currentUser) { state.user = auth.currentUser; updateHeader(); }
   } catch (err) {
+    state.pendingName = "";
     showAuthMsg(authErrorText(err));
   }
 }
@@ -746,7 +750,7 @@ async function logout() {
 function myDisplayName() {
   const u = state.user;
   if (!u) return "방문자";
-  const n = (u.displayName || "").trim();
+  const n = (u.displayName || state.pendingName || "").trim();
   if (n) return n.slice(0, 40);
   const e = String(u.email || "").split("@")[0];
   return (e || "사용자").slice(0, 40);
@@ -792,6 +796,7 @@ async function handleAuthUser(user) {
   }
 
   if (state.view === "public") { renderPublicView(); return; }
+  if (state.view === "thread") { return; }
   if (state.view !== "dash") { route(); return; }
   updateDashWho();
 }
