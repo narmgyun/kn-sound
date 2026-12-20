@@ -677,6 +677,23 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   white-space:nowrap;
 }
 
+.workshop-gallery{
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(10px,1.6vw,18px);
+  margin-top:clamp(30px,4vw,46px);
+}
+.workshop-gallery figure{ margin:0; }
+.workshop-gallery img{
+  display:block;
+  width:100%; height:auto;
+  aspect-ratio:4/3;
+  object-fit:cover;
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 30px 50px -36px rgba(0,0,0,.9);
+}
+
 /* ---------- Audition (단원 모집) ------------------------------------------ */
 
 .audition-block{ margin-top:clamp(56px,8vw,100px); }

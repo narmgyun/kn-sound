@@ -22,7 +22,8 @@ kn-sound-web/
     hero-stage.jpg  히어로 배경 (AI 생성 이미지, 편집 자유)
     brass-detail.jpg 소개 섹션 이미지
     janus-20270115-poster.jpg  2027.01.15 야누스 특별 공연(게스트 이정선) 포스터 (원본 1440×1800 → 1080×1350 최적화)
-    workshop-20270202-poster.jpg  2027.02.02 리듬섹션 어레인징 워크샵 포스터 (1080×1350 JPEG q86)
+    workshop-20270202-poster.jpg  2027.02.02 리듬섹션 어레인징 워크샵 포스터 (1080×1350 JPEG q86, 상단 배경: 라이브 연주 사진 IMG_8177)
+    workshop-photo-01.jpg · workshop-photo-02.jpg · workshop-photo-03.jpg  워크샵 카드 갤러리 — 야누스 무대 셀카·전체 무대·라이브 클럽 풀 편성(1200×900/800, q86)
     janus-20261218-poster.jpg  2026.12.18 야누스 특별 공연 포스터 (원본 1440×1800 → 1080×1350 최적화)
     eumsound-20261206.jpg  #studio 녹음 현장 사진 (2048×1154 → 1200×676, q86)
     hoimang-preview.mp3  〈희망태평가〉 미리듣기 30초 (5번 테이크 80~110초, 페이드 인·아웃, 192k)
@@ -125,7 +126,7 @@ python3 -m http.server 8000 --directory kn-sound-web
 - 새 팀이나 음반을 추가할 때: `#artists`의 `article.artist` 한 블록과 `#works`의 `article.work`를 복사해 수정.
 - 서울재즈빅밴드 멤버: `#artists` 첫 카드(`article.artist--feature`) 안 `.member-roster`의 `dl.roster-list`에서 파트별 이름을 바꿉니다. 파트(`dt`) 순서는 지휘·색소폰·트럼펫·트롬본·호른·리듬이고, `p.roster-title`의 기준 시점·인원수도 함께 고칩니다. 색소폰의 `span.roster-note`(2027년부터 박백합)처럼 교체 예정은 이름 아래 작은 줄로 표기합니다.
 - 공연 소식: `#projects` 첫 블록 `article.concert`(id `concert`)가 다가오는 공연 카드입니다. 포스터·일시·장소·예약처·연주진을 이 블록에서 바꾸고, 지난 공연이 되면 이 블록을 지우거나 다음 공연으로 교체합니다. `<head>`의 `MusicEvent` JSON-LD도 같은 날짜·장소로 맞춰 주세요.
-- 워크샵 소식: `#projects`의 `article.workshop`(id `workshop`)이 2027.02.02 리듬섹션 어레인징 워크샵 카드입니다(포스터·개요·타임테이블·구글폼 신청 버튼). `<head>`의 `EducationEvent` JSON-LD도 함께 맞춥니다.
+- 워크샵 소식: `#projects`의 `article.workshop`(id `workshop`)이 2027.02.02 리듬섹션 어레인징 워크샵 카드입니다(포스터·개요·타임테이블·구글폼 신청 버튼·현장 사진 3장). `<head>`의 `EducationEvent` JSON-LD도 함께 맞춥니다.
 - 스튜디오 소식: `#studio`의 `article.session` 한 블록이 가장 최근 녹음 현장입니다. 새 녹음이 생기면 사진(1200×676)과 미리듣기 MP3(`assets/`)를 올리고 이 블록의 날짜·제목·설명·음원 파일명을 바꿉니다. 오래된 녹음은 이 블록에서 내리고, 필요하면 `#archive` 위쪽에 따로 남깁니다.
 - Coming Soon 카드 3개(`#projects`의 `.coming-grid`)는 실제 프로젝트가 열리면 소개 카드로 교체.
 - 청소년 빅밴드 모집 현황: `#youth-audition`의 `div.audition-progress`가 지원 인원 현황입니다. 위 `p.progress-label`의 기준 날짜와 `p.progress-sum`의 총원(9명), `ul.progress-grid`의 파트별 `li.progress-cell`(파트명·`span.progress-tag` 상태·`p.progress-count` 인원·`p.progress-note` 정원/비고)을 함께 고칩니다. 마감된 파트는 `progress-cell--closed`와 `progress-tag--closed` 클래스로 흐리게 표시하고, 파트가 늘면 `li`를 복사합니다. 지원자 개인정보(이름·학교·연락처)는 올리지 않고 인원수만 적습니다.
