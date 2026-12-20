@@ -649,6 +649,34 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   margin-top:clamp(26px,3.4vw,38px);
 }
 
+/* ---------- Workshop (리듬섹션 어레인징 워크샵) -------------------------- */
+
+.workshop{ margin-top:clamp(56px,8vw,100px); }
+
+.timetable{
+  margin:0; padding:0;
+  list-style:none;
+  border-top:1px solid rgba(255,255,255,.10);
+}
+.timetable li{
+  display:grid;
+  grid-template-columns:118px minmax(0,1fr);
+  gap:14px;
+  padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,.075);
+  font-size:.9rem; line-height:1.55;
+  color:#e8e4db;
+  word-break:keep-all;
+}
+.timetable-time{
+  font-family:var(--display);
+  font-size:.88rem; font-weight:600; letter-spacing:.03em;
+  color:rgba(195,160,90,.86);
+  font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:"lnum" 1, "tnum" 1;
+  white-space:nowrap;
+}
+
 /* ---------- Audition (단원 모집) ------------------------------------------ */
 
 .audition-block{ margin-top:clamp(56px,8vw,100px); }
@@ -1482,6 +1510,7 @@ body.nav-open .site-header{ border-bottom-color:rgba(255,255,255,.08); }
   .concert-facts > div{ grid-template-columns:74px 1fr; gap:12px; }
   .concert-lineup > div{ grid-template-columns:74px 1fr; gap:10px; }
   .setlist-sets{ grid-template-columns:1fr; gap:18px; }
+  .timetable li{ grid-template-columns:1fr; gap:2px; }
   .setlist-songs li{ font-size:.9rem; }
   .concert-actions .btn{ width:100%; }
   .footer-inner{ flex-direction:column; align-items:flex-start; gap:6px; }
