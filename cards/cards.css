@@ -1523,3 +1523,170 @@ a.brow:hover .brow-arrow{ transform:translateX(2px); }
   .book-no{ min-width:46px; font-size:12px; }
   .book-acts{ flex-direction:column; justify-content:center; padding-right:6px; }
 }
+
+/* ---------- 요금제 (Free / Pro) ------------------------------------------- */
+.pro-pill{
+  display:inline-flex; align-items:center; justify-content:center;
+  margin-left:6px; padding:2px 6px;
+  border:1px solid rgba(212,176,106,.66); border-radius:999px;
+  background:rgba(212,176,106,.12); color:var(--gold-bright);
+  font-family:var(--sans); font-size:9px; font-weight:700; letter-spacing:.12em;
+  line-height:1.25; text-transform:none; vertical-align:1px; white-space:nowrap;
+}
+.view--plans .wrap--plans{ max-width:860px; }
+.landing-plans{ margin-top:46px; padding-top:36px; border-top:1px solid var(--hair-soft); }
+.plan-box{ display:grid; gap:14px; margin-top:6px; }
+.plan-box--page{ margin-top:10px; }
+.plan-head{ text-align:center; }
+.plan-title{ margin-top:10px; font-size:26px; font-weight:600; letter-spacing:-0.03em; color:#fbf9f4; }
+.plan-lead{ max-width:580px; margin:10px auto 0; font-size:13.5px; line-height:1.7; color:rgba(242,239,232,.72); }
+.plan-status{
+  display:flex; align-items:baseline; justify-content:center; gap:6px 12px; flex-wrap:wrap;
+  padding:10px 14px; border:1px solid var(--hair-soft); border-radius:2px;
+  background:rgba(255,255,255,.022); font-size:12.5px;
+}
+.plan-status-now b{ color:var(--gold-bright); font-weight:600; }
+.plan-status-sub{ color:var(--muted-soft); }
+.plan-status.is-pro{ border-color:rgba(212,176,106,.5); background:rgba(75,27,31,.24); }
+.plan-cards{ display:grid; grid-template-columns:1fr; gap:12px; }
+.plan-card{
+  display:flex; flex-direction:column; gap:8px; min-width:0;
+  padding:20px 18px 18px; border:1px solid var(--hair-soft); border-radius:3px;
+  background:linear-gradient(180deg, rgba(255,255,255,.035) 0%, rgba(255,255,255,.012) 100%);
+}
+.plan-card--pro{
+  border-color:rgba(212,176,106,.55);
+  background:linear-gradient(180deg, rgba(75,27,31,.36) 0%, rgba(20,16,17,.5) 100%);
+}
+.plan-card-label{
+  display:flex; align-items:center; gap:8px;
+  font-size:10px; font-weight:600; letter-spacing:.24em; text-transform:uppercase; color:var(--gold);
+}
+.plan-card-label span{ font-family:var(--display); font-size:15px; font-style:italic; letter-spacing:.04em; color:var(--gold-bright); }
+.plan-card-label .pro-pill{ margin-left:auto; }
+.plan-price{ font-family:var(--display); font-size:32px; font-weight:600; line-height:1.1; color:#fbf9f4; }
+.plan-price-sub{ font-size:11.5px; line-height:1.55; color:var(--muted-soft); }
+.plan-list{ display:grid; gap:7px; margin:6px 0 4px; padding:0; list-style:none; }
+.plan-list li{ position:relative; padding-left:16px; font-size:12.5px; line-height:1.55; color:rgba(242,239,232,.82); overflow-wrap:anywhere; }
+.plan-list li::before{
+  content:""; position:absolute; left:2px; top:7px; width:5px; height:5px; border-radius:50%;
+  background:var(--gold); opacity:.85;
+}
+.plan-card .btn{ margin-top:auto; }
+.plan-table-wrap{ overflow-x:auto; border:1px solid var(--hair-soft); border-radius:3px; }
+.plan-table{ width:100%; border-collapse:collapse; table-layout:fixed; font-size:12.5px; }
+.plan-table th, .plan-table td{
+  padding:11px 10px; text-align:left; vertical-align:top;
+  border-bottom:1px solid var(--hair-soft); line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.plan-table thead th{ font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--gold); background:rgba(75,27,31,.22); }
+.plan-table thead th small{ font-family:var(--display); font-style:italic; font-size:11.5px; letter-spacing:.02em; color:var(--gold-bright); }
+.plan-table thead th:last-child{ color:var(--gold-bright); }
+.plan-table thead th:nth-child(1), .plan-table tbody th{ width:22%; }
+.plan-table thead th:nth-child(2), .plan-table tbody td:nth-child(2){ width:39%; }
+.plan-table thead th:nth-child(3), .plan-table tbody td:nth-child(3){ width:39%; }
+.plan-table tbody th{ font-size:11.5px; font-weight:600; color:var(--muted); }
+.plan-table tbody td{ color:rgba(242,239,232,.86); }
+.plan-table tbody td span{ display:block; margin-top:2px; font-size:11px; color:var(--muted-soft); }
+.plan-table tbody tr:last-child th, .plan-table tbody tr:last-child td{ border-bottom:0; }
+.plan-beta{
+  padding:11px 14px; border:1px solid var(--hair-soft); border-radius:2px;
+  background:rgba(75,27,31,.22); font-size:12px; line-height:1.65; color:rgba(242,239,232,.84); text-align:center;
+}
+.plan-foot{ text-align:center; font-size:11.5px; line-height:1.6; color:var(--muted-soft); }
+.plan-foot a{ color:var(--gold); }
+@media (min-width:720px){
+  .plan-cards{ grid-template-columns:1fr 1fr; }
+  .plan-title{ font-size:32px; }
+}
+
+/* ---------- 프로 안내 (편집기 · 명함첩) ---------------------------------- */
+.ed-plan-line{
+  display:flex; align-items:center; gap:6px 12px; flex-wrap:wrap;
+  padding:10px 12px; border:1px solid var(--hair-soft); border-radius:2px;
+  background:rgba(255,255,255,.025); font-size:12px; color:var(--muted);
+}
+.ed-plan-now b{ color:var(--gold-bright); font-weight:600; }
+.ed-plan-note{ flex:1 1 220px; color:var(--muted-soft); line-height:1.55; }
+.ed-plan-line .link-btn{ flex:none; }
+.ed-plan-line.is-pro{ border-color:rgba(212,176,106,.42); background:rgba(75,27,31,.22); }
+.pro-notice{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding:10px 12px; border:1px solid rgba(212,176,106,.5); border-radius:2px;
+  background:linear-gradient(96deg, rgba(75,27,31,.42) 0%, rgba(20,16,17,.5) 100%);
+  font-size:12px; line-height:1.55; color:rgba(242,239,232,.9);
+}
+.pro-notice[hidden]{ display:none; }
+.pro-notice .pro-pill{ margin-left:0; flex:none; }
+.pro-notice-text{ flex:1 1 200px; min-width:0; }
+.pro-notice .btn{ flex:none; min-height:34px; font-size:12px; }
+.pro-notice--inline{ margin:10px 0 0; }
+.book-plan{ margin-top:6px; font-size:11px; line-height:1.6; color:var(--muted-soft); }
+.book-plan .pro-pill{ margin-left:0; margin-right:2px; }
+.book-plan .link-btn{ margin-left:4px; }
+
+/* 무료 플랜 공개 명함 하단 표시 */
+.bcard-powered{
+  display:flex; justify-content:center; align-items:center; gap:4px; flex-wrap:wrap;
+  margin-top:14px; padding-top:10px; border-top:1px solid var(--cb-line-soft);
+  font-size:10.5px; letter-spacing:.02em; color:var(--cb-muted);
+}
+.bcard-powered a{ color:var(--cb-accent); border-bottom:1px solid var(--cb-line); }
+.bcard-powered a:hover{ color:var(--cb-accent-bright); }
+
+/* ---------- 프로 신청 모달 ------------------------------------------------ */
+.modal--plan{ padding:14px; }
+.modal-card--plan{
+  position:relative; max-width:440px; text-align:left;
+  padding:22px 18px 18px; max-height:calc(100dvh - 28px); overflow-y:auto;
+}
+.plan-modal-x{
+  position:absolute; top:8px; right:8px; width:38px; height:38px;
+  border:0; border-radius:50%; background:none; color:#6d675d;
+  font-size:22px; line-height:1; cursor:pointer;
+}
+.plan-modal-x:hover{ color:var(--burgundy); }
+.plan-modal-lead{ margin-top:6px; font-size:12.5px; line-height:1.6; color:#5c554b; }
+.plan-bill{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+.bill-opt{
+  position:relative; display:grid; gap:2px; padding:10px 10px;
+  border:1px solid rgba(75,27,31,.22); border-radius:2px; background:#fffdf8; cursor:pointer;
+}
+.bill-opt input{ position:absolute; opacity:0; pointer-events:none; }
+.bill-opt.is-on{ border-color:var(--burgundy); background:rgba(75,27,31,.06); box-shadow:inset 0 0 0 1px var(--burgundy); }
+.bill-opt .bill-name{ font-size:12.5px; font-weight:700; color:#1b1714; }
+.bill-opt .bill-name em{ display:block; margin-top:2px; font-style:normal; font-weight:600; font-size:10px; color:var(--burgundy); }
+.bill-opt .bill-price{ font-family:var(--display); font-size:19px; font-weight:600; color:var(--burgundy); }
+.plan-modal-fields{ display:grid; gap:8px; margin-top:12px; }
+.plan-field{ display:grid; gap:4px; }
+.plan-field span{ font-size:11px; font-weight:600; color:#5c554b; }
+.plan-field input{
+  width:100%; min-height:42px; padding:8px 10px;
+  border:1px solid rgba(75,27,31,.24); border-radius:2px;
+  background:#fff; color:#1b1714; font-size:16px;
+}
+.plan-field input:focus{ outline:none; border-color:var(--burgundy); }
+.plan-modal-notice{
+  margin-top:12px; padding:10px 12px; border:1px solid rgba(75,27,31,.2); border-radius:2px;
+  background:rgba(75,27,31,.05); font-size:11.5px; line-height:1.6; color:#3d3730;
+}
+.plan-modal-sum{ margin-top:8px; font-size:11.5px; color:#6d675d; }
+.plan-modal-btns{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+.plan-modal-btns .btn{ padding:0 8px; min-height:46px; font-size:13px; }
+.modal-card--plan .btn--ghost{ color:#1b1714; border-color:rgba(75,27,31,.28); }
+.modal-card--plan .btn--ghost:hover{ background:rgba(75,27,31,.08); color:#1b1714; border-color:rgba(75,27,31,.5); }
+.modal-card--plan .field-hint{ margin-top:8px; color:#6d675d; }
+.modal-card--plan .field-hint b{ color:#1b1714; }
+.modal-card--plan .modal-close{ margin-top:12px; }
+@media (max-width:400px){
+  .plan-bill{ grid-template-columns:1fr; }
+}
+
+/* ---------- 모바일 헤더 간격 (요금제 버튼 포함) -------------------------- */
+@media (max-width:520px){
+  .app-brand-sub{ display:none; }
+  .app-header-actions{ gap:6px; }
+  .app-header-actions .btn--sm{ padding:0 9px; font-size:12px; }
+  .who-chip{ max-width:110px; padding-right:8px; }
+}

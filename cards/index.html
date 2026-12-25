@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+KR:wght@400;600;700&family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="cards.css?v=20261225a">
+<link rel="stylesheet" href="cards.css?v=20261225b">
 </head>
 <body class="cards-page">
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -73,7 +73,17 @@
         </li>
       </ul>
 
+      <div id="landingPlans" class="landing-plans"></div>
+
       <p class="landing-foot">아티스트 명함 · <a href="../">KN Sound 홈페이지</a> · <a href="../card/">김남균 단장님 디지털 명함</a></p>
+    </div>
+  </section>
+
+  <!-- ── Plans (요금제) ───────────────────────────────────── -->
+  <section id="viewPlans" class="view view--plans" hidden>
+    <div class="wrap wrap--plans">
+      <button class="link-back" id="plansBack" type="button">← 뒤로</button>
+      <div id="plansHost"></div>
     </div>
   </section>
 
@@ -147,11 +157,13 @@
         <button type="button" class="dash-tab" data-dashtab="card" role="tab" aria-selected="true">내 명함</button>
         <button type="button" class="dash-tab" data-dashtab="book" role="tab" aria-selected="false">명함첩 <span class="tab-count" id="bookCount"></span></button>
         <button type="button" class="dash-tab" data-dashtab="inbox" role="tab" aria-selected="false">메시지함 <span class="tab-dot" id="inboxDot" hidden></span></button>
+        <button type="button" class="dash-tab" data-dashtab="plan" role="tab" aria-selected="false">요금제</button>
       </nav>
 
       <div id="dashCardPanel" class="dash-panel" role="tabpanel"></div>
       <div id="dashBookPanel" class="dash-panel" role="tabpanel" hidden></div>
       <div id="dashInboxPanel" class="dash-panel" role="tabpanel" hidden></div>
+      <div id="dashPlanPanel" class="dash-panel" role="tabpanel" hidden></div>
     </div>
   </section>
 
@@ -235,9 +247,47 @@
   </div>
 </div>
 
+<!-- 프로 신청 모달 -->
+<div class="modal modal--plan" id="planModal" hidden role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+  <div class="modal-card modal-card--plan">
+    <button class="plan-modal-x" type="button" id="planModalClose" aria-label="닫기">×</button>
+    <p class="modal-label" id="planModalTitle">프로 신청 · Pro</p>
+    <p class="plan-modal-lead">아티스트 명함 프로(Pro) — 내 명함 이미지 · 커스텀 색상·폰트·로고 · 명함첩 무제한 · Powered by 표시 제거</p>
+
+    <div class="plan-bill" role="radiogroup" aria-label="결제 주기">
+      <label class="bill-opt" data-bill="monthly">
+        <input type="radio" name="planBill" value="monthly" checked>
+        <span class="bill-name">월간</span>
+        <span class="bill-price">월 3,900원</span>
+      </label>
+      <label class="bill-opt" data-bill="yearly">
+        <input type="radio" name="planBill" value="yearly">
+        <span class="bill-name">연간 <em>2개월분 절약</em></span>
+        <span class="bill-price">연 39,000원</span>
+      </label>
+    </div>
+
+    <div class="plan-modal-fields">
+      <label class="plan-field"><span>신청자 이름</span><input id="pmName" type="text" maxlength="40" placeholder="홍길동" autocomplete="name"></label>
+      <label class="plan-field"><span>이메일</span><input id="pmEmail" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email"></label>
+      <label class="plan-field"><span>명함 ID · 주소 (선택)</span><input id="pmCard" type="text" maxlength="80" placeholder="예: 내 명함 주소 별칭" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    </div>
+
+    <p class="plan-modal-notice" id="pmNotice">초기 베타 기간으로 PG 결제 대신 신청 후 입금 안내를 개별 메일로 드리며, 입금 확인 뒤 관리자 승인으로 프로 기능이 즉시 활성화됩니다.</p>
+    <p class="plan-modal-sum" id="pmSummary"></p>
+
+    <div class="plan-modal-btns">
+      <a class="btn btn--brass" id="pmMail" href="mailto:narmgyun@naver.com">메일로 신청하기</a>
+      <button class="btn btn--ghost" type="button" id="pmCopy">신청 정보 복사</button>
+    </div>
+    <p class="field-hint">메일 앱이 열리지 않으면 「신청 정보 복사」로 내용을 복사해 <b>narmgyun@naver.com</b>으로 보내 주세요. 입금 안내는 신청하신 이메일로 개별 회신드립니다.</p>
+    <button class="modal-close" type="button" id="planModalDone">닫기</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script type="module" src="cards.js?v=20261225d"></script>
+<script type="module" src="cards.js?v=20261225e"></script>
 </body>
 </html>

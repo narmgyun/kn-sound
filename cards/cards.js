@@ -81,6 +81,64 @@ const COLOR_PRESETS = [
   { name: "플럼 & 로즈골드", bg: "#2b1326", text: "#f6eef2", accent: "#e0a899", theme: "burgundy" }
 ];
 
+/* ---------------------------------------------------------------------------
+   요금제 — 무료(Free) / 프로(Pro)
+   - 판정은 planForUser() 한 곳에서: 관리자·승인 상수 → public_cards.plan → 기본 free
+   - 프로 승인: 결제 확인 뒤 관리자가 PRO_APPROVED_EMAILS(또는 _UIDS)에 추가해 배포.
+     추후 Firestore user_plans/{uid} 문서를 읽도록 planForUser() 안에서 확장할 수 있다.
+   --------------------------------------------------------------------------- */
+const PLAN_FREE = "free";
+const PLAN_PRO = "pro";
+const PRO_PRICE_MONTHLY = 3900;
+const PRO_PRICE_YEARLY = 39000;
+const PRO_CONTACT_EMAIL = "narmgyun@naver.com";
+const ADMIN_EMAILS = ["narmgyun@gmail.com"];     // 관리자 — 항상 프로 전체 기능
+const PRO_APPROVED_EMAILS = [];                  // 프로 승인 계정 이메일 (소문자로 비교)
+const PRO_APPROVED_UIDS = [];                    // 프로 승인 계정 UID
+const FREE_BOOK_MAX_NO = 20;                     // 무료 명함첩: No.1~20 (받은 명함 No.2~20)
+const FREE_LINKS_MAX = 3;                        // 무료 외부 링크 3개 (프로 12개)
+const PLAN_NOTICE_TEXT = "초기 베타 기간으로 PG 결제 대신 신청 후 입금 안내를 개별 메일로 드리며, 입금 확인 뒤 관리자 승인으로 프로 기능이 즉시 활성화됩니다.";
+
+function isAdminUser(user) {
+  return !!user && ADMIN_EMAILS.indexOf(String(user.email || "").trim().toLowerCase()) >= 0;
+}
+function planForUser(user) {
+  if (!user) return PLAN_FREE;
+  const email = String(user.email || "").trim().toLowerCase();
+  if (isAdminUser(user)) return PLAN_PRO;
+  if (PRO_APPROVED_EMAILS.map(e => String(e).trim().toLowerCase()).indexOf(email) >= 0) return PLAN_PRO;
+  if (PRO_APPROVED_UIDS.indexOf(user.uid) >= 0) return PLAN_PRO;
+  // Firestore public_cards/{uid}에 이미 plan: "pro"가 기록돼 있으면 인식(현재 규칙 hasOnly에는 plan이 없어 콘솔·Admin SDK로만 기록 가능)
+  if (state.myCard && state.myCard.id === user.uid && String(state.myCard.plan || "").trim().toLowerCase() === PLAN_PRO) return PLAN_PRO;
+  // 추후: user_plans/{uid} 승인 문서를 여기에서 확인하도록 확장
+  return PLAN_FREE;
+}
+function currentPlan() { return state.user ? planForUser(state.user) : PLAN_FREE; }
+function isCustomColorFor(theme, bg, text, accent) {
+  const base = THEME_COLORS[theme] || THEME_COLORS.burgundy;
+  return (isHex6(bg) && bg.toLowerCase() !== base.bg) || (isHex6(text) && text.toLowerCase() !== base.text) || (isHex6(accent) && accent.toLowerCase() !== base.accent);
+}
+/* 명함 데이터가 프로 기능을 쓰는지 — 공개 문서에는 plan 필드를 쓸 수 없어(규칙 hasOnly) 카드 내용으로 판별한다 */
+function cardUsesProFeatures(card) {
+  if (!card) return false;
+  if (String(card.plan || "").trim().toLowerCase() === PLAN_PRO) return true;
+  if (card.cardMode === "image" && ((card.cardImageFront && card.cardImageFront.data) || (card.cardImageBack && card.cardImageBack.data))) return true;
+  if (card.logoImage && card.logoImage.data) return true;
+  if (card.pdf && card.pdf.data) return true;
+  if (card.fontPreset && card.fontPreset !== "elegant") return true;
+  if (isCustomColorFor(card.theme, card.customBg, card.customText, card.customAccent)) return true;
+  const links = Array.isArray(card.links) ? card.links.filter(l => l && safeUrl(l.url)) : [];
+  return links.length > FREE_LINKS_MAX;
+}
+/* 공개·소유자·미리보기 화면에서 이 명함을 프로로 볼지 (샘플은 항상 프로) */
+function cardIsPro(card, mode) {
+  if (!card) return false;
+  if (card.sample === true) return true;
+  if (String(card.plan || "").trim().toLowerCase() === PLAN_PRO) return true;
+  if (mode === "owner" || mode === "preview") return currentPlan() === PLAN_PRO || cardUsesProFeatures(card);
+  return cardUsesProFeatures(card);
+}
+
 /* 명함첩(내 명함 No. 1 + 받은 명함 No. 2~) — 로그인 없이 이 기기의 localStorage에 저장 */
 const BOOK_PREFIX = "artistcard_book_v1:";
 const BOOK_META_KEY = BOOK_PREFIX + "meta";
@@ -475,6 +533,10 @@ function bookSave(card) {
   else {
     no = Math.max(bookNextNo(), items.reduce((a, i) => Math.max(a, i.no || 0), 1) + 1);
     isNew = true;
+    // 무료 플랜 명함첩 한도 — No.21 이상부터 프로 안내
+    if (currentPlan() !== PLAN_PRO && no > FREE_BOOK_MAX_NO) {
+      return { no: 0, isNew: false, limit: true, nextNo: no };
+    }
   }
   const item = Object.assign({ no, savedAt: existing ? existing.savedAt : Date.now(), updatedMs: Date.now() }, bookSnapshot(card));
   try {
@@ -496,6 +558,36 @@ function updateBookCounts() {
   document.querySelectorAll(".tab-count, .book-count").forEach(el => { el.textContent = String(n); });
   const landingBook = $("landingBookCount");
   if (landingBook) landingBook.textContent = n ? " · 받은 명함 " + n + "장" : "";
+}
+function bookPlanLine() {
+  const pro = currentPlan() === PLAN_PRO;
+  const line = h("p", { class: "book-plan" });
+  if (pro) {
+    line.append(proPill(), " 프로 플랜 · 명함첩 무제한(No.1~1,000+)");
+    return line;
+  }
+  const next = bookNextNo();
+  const full = next > FREE_BOOK_MAX_NO;
+  line.append(proPill(), " 무료 플랜 · 명함첩 최대 20명(No.1~20) — ",
+    full ? "한도에 도달했습니다. 프로로 업그레이드하면 계속 저장할 수 있습니다." : "프로 플랜은 무제한(No.1~1,000+).",
+    " ", h("button", { class: "link-btn", type: "button", onclick: () => openPlanModal() }, "프로 신청하기"));
+  return line;
+}
+
+/* 무료 명함첩 한도(No.21 이상) 안내 — 저장 선택 시트 안에 프로 안내 표시 */
+function showBookLimitNotice(nextNo) {
+  if (!addChoiceEl) return;
+  let box = addChoiceEl.querySelector("#bookLimitNotice");
+  if (!box) {
+    box = h("div", { class: "pro-notice pro-notice--inline", id: "bookLimitNotice", role: "alert" });
+    const btns = addChoiceEl.querySelector(".addchoice-btns");
+    addChoiceEl.insertBefore(box, btns);
+  }
+  clear(box);
+  box.append(proPill(),
+    h("span", { class: "pro-notice-text" }, "무료 플랜 명함첩은 20명(No.1~20)까지 저장합니다. No. " + nextNo + "부터는 프로 플랜에서 무제한으로 저장할 수 있습니다."),
+    h("button", { class: "btn btn--brass btn--sm", type: "button", onclick: () => { closeAddChoice(true); openPlanModal(); } }, "프로 신청하기"));
+  say("명함첩은 무료 플랜에서 20명(No.1~20)까지 저장할 수 있습니다");
 }
 
 /* 받은 명함 첫 방문 안내 — 연락처 추가 / 내 명함첩에 저장 / 명함만 보기 */
@@ -521,6 +613,7 @@ function maybeShowAddChoice(card) {
     saved ? "내 명함첩에 저장됨 · No. " + saved.no : "내 명함첩에 저장 · No. " + nextNo);
   bookBtn.addEventListener("click", () => {
     const res = bookSave(card);
+    if (res.limit) { showBookLimitNotice(res.nextNo); return; }
     if (res.error) { say("명함첩에 저장하지 못했습니다. 기기 저장 공간을 확인해 주세요."); return; }
     say(res.isNew ? "내 명함첩 No. " + res.no + "에 저장했습니다" : "내 명함첩 No. " + res.no + "을 최신 정보로 업데이트했습니다");
     closeAddChoice(true);
@@ -581,7 +674,8 @@ function renderBook(host) {
   host.append(h("div", { class: "book-head" },
     h("div", null,
       h("h2", { class: "dp-title" }, "명함첩"),
-      h("p", { class: "dp-sub" }, "No. 1은 내 명함, 받은 명함은 No. 2부터 번호순으로 저장됩니다. 번호는 삭제해도 다시 쓰지 않고 이어서 부여됩니다."))));
+      h("p", { class: "dp-sub" }, "No. 1은 내 명함, 받은 명함은 No. 2부터 번호순으로 저장됩니다. 번호는 삭제해도 다시 쓰지 않고 이어서 부여됩니다."),
+      bookPlanLine())));
 
   /* No. 1 — 내 명함 (고정) */
   if (state.user && mine) {
@@ -745,7 +839,8 @@ const state = {
   pendingName: "",          // 가입 직후 displayName 반영 전까지 쓰는 이름
   sending: false,
   forceScroll: false,
-  bookFrom: "landing"       // 명함첩에서 「뒤로」 눌렀을 때 돌아갈 화면
+  bookFrom: "landing",      // 명함첩에서 「뒤로」 눌렀을 때 돌아갈 화면
+  plansFrom: "landing"      // 요금제 화면에서 「뒤로」 눌렀을 때 돌아갈 화면
 };
 let editorPdf = null;
 let editorLook = null;
@@ -753,11 +848,13 @@ let editorPaint = null;
 let previewRaf = 0;
 let publicLoadToken = 0;
 let lastMark = 0;
+let pendingProNotice = "";
+const proHintSeen = new Set();
 
 /* ---------------------------------------------------------------------------
    Views
    --------------------------------------------------------------------------- */
-const VIEW_IDS = { landing: "viewLanding", auth: "viewAuth", dash: "viewDash", book: "viewBook", public: "viewPublic", thread: "viewThread" };
+const VIEW_IDS = { landing: "viewLanding", auth: "viewAuth", dash: "viewDash", book: "viewBook", public: "viewPublic", thread: "viewThread", plans: "viewPlans" };
 
 function showView(name) {
   state.view = name;
@@ -775,6 +872,7 @@ function updateHeader() {
   if (!host) return;
   clear(host);
   const u = state.user;
+  const planBtn = h("button", { class: "btn btn--outline btn--sm plan-entry-btn", type: "button", title: "요금제 보기", onclick: () => showPlans(state.view || "landing") }, "요금제");
   if (u) {
     const name = (u.displayName || "").trim() || (u.email || "").split("@")[0] || "내 계정";
     const chip = h("button", { class: "who-chip", type: "button", title: "내 명함으로 가기", "aria-label": "내 명함으로 가기" },
@@ -783,15 +881,207 @@ function updateHeader() {
     chip.addEventListener("click", () => goHome());
     const out = h("button", { class: "btn btn--outline btn--sm", type: "button" }, "로그아웃");
     out.addEventListener("click", logout);
-    host.append(chip, out);
+    host.append(planBtn, chip, out);
   } else {
     const book = h("button", { class: "btn btn--outline btn--sm", type: "button", title: "내 명함첩 (받은 명함 " + bookCount() + "장)" }, "명함첩", h("span", { class: "book-count tab-count" }, String(bookCount())));
     book.addEventListener("click", () => showBook(state.view || "landing"));
     const login = h("button", { class: "btn btn--outline btn--sm", type: "button" }, "로그인");
     login.addEventListener("click", () => showAuth({ lead: "명함을 만들고 관리하려면 로그인해 주세요." }));
-    host.append(book, login);
+    host.append(planBtn, book, login);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   요금제 (Free / Pro) — 비교표 · 프로 신청 모달
+   --------------------------------------------------------------------------- */
+function proPill(text) { return h("span", { class: "pro-pill", title: "프로 플랜 전용 기능" }, text || "PRO"); }
+function won(n) { return Number(n).toLocaleString("ko-KR") + "원"; }
+
+function showProNotice(text) {
+  pendingProNotice = text || "";
+  const box = $("edProNotice");
+  if (!box) return;
+  const t = box.querySelector(".pro-notice-text");
+  if (t) t.textContent = pendingProNotice;
+  box.hidden = false;
+}
+function clearProNotice() {
+  pendingProNotice = "";
+  const box = $("edProNotice");
+  if (box) box.hidden = true;
+}
+function proHintFeature(feature) {
+  if (currentPlan() === PLAN_PRO) return;
+  showProNotice(feature + " — 프로 전용 기능입니다. 미리보기로 체험해 볼 수 있고, 저장하려면 프로 플랜이 필요합니다.");
+  if (!proHintSeen.has(feature)) { proHintSeen.add(feature); say(feature + " · 프로 전용 기능 (미리보기 체험)"); }
+}
+
+function showPlans(from) {
+  state.plansFrom = from || state.view || "landing";
+  showView("plans");
+  renderPlansView();
+  window.scrollTo({ top: 0 });
+}
+function plansBack() {
+  const from = state.plansFrom;
+  if (from === "public" && state.publicId) { showView("public"); renderPublicView(); return; }
+  if (from === "book") { showBook(state.bookFrom || "landing"); return; }
+  if (from === "dash" && state.user) { showDash(); return; }
+  if (state.publicId) { showView("public"); renderPublicView(); return; }
+  if (state.user) { showDash(); return; }
+  showView("landing");
+  window.scrollTo({ top: 0 });
+}
+function renderPlansView() {
+  const host = $("plansHost");
+  if (!host) return;
+  clear(host);
+  host.append(buildPlanBox("page"));
+}
+function renderLandingPlans() {
+  const host = $("landingPlans");
+  if (!host) return;
+  clear(host);
+  host.append(buildPlanBox("landing"));
+}
+function renderPlansPanel(host) {
+  if (!host) return;
+  clear(host);
+  host.append(buildPlanBox("dash"));
+}
+function refreshPlanSurfaces() {
+  renderLandingPlans();
+  if (state.view === "plans") renderPlansView();
+  if (state.view === "dash" && state.dashTab === "plan") renderPlansPanel($("dashPlanPanel"));
+}
+
+function planStatusLine() {
+  const u = state.user;
+  const box = h("div", { class: "plan-status" });
+  if (!u) {
+    box.append(h("span", { class: "plan-status-now" }, "현재 플랜 ", h("b", null, "무료 (Free)")),
+      h("span", { class: "plan-status-sub" }, "로그인하면 내 플랜을 확인할 수 있습니다."));
+    return box;
+  }
+  const pro = currentPlan() === PLAN_PRO;
+  box.classList.toggle("is-pro", pro);
+  box.append(h("span", { class: "plan-status-now" }, "현재 플랜 ", h("b", null, pro ? "프로 (Pro)" : "무료 (Free)")),
+    h("span", { class: "plan-status-sub" }, pro
+      ? (isAdminUser(u) ? "관리자 계정 — 모든 프로 기능을 제한 없이 사용합니다." : "승인된 프로 계정입니다. 모든 프로 기능을 사용합니다.")
+      : "무료 기능을 사용 중입니다. 프로로 업그레이드하면 모든 기능이 열립니다."));
+  return box;
+}
+
+function buildPlanBox(context) {
+  const pro = currentPlan() === PLAN_PRO;
+  const section = h("section", { class: "plan-box plan-box--" + (context || "landing"), "aria-label": "요금제" });
+
+  section.append(h("div", { class: "plan-head" },
+    h("p", { class: "eyebrow" }, "Pricing · 요금제"),
+    h("h2", { class: "plan-title" }, "아티스트 명함 요금제"),
+    h("p", { class: "plan-lead" }, "무료로 시작하고, 내 명함 이미지·커스텀 도안과 명함첩 무제한이 필요할 때 프로(Pro)로 업그레이드하세요.")));
+  section.append(planStatusLine());
+
+  const freeFeatures = ["기본 테마 3종 (버건디 · 잉크 · 아이보리)", "명함첩 최대 20명 (No.1~20)", "외부 링크 3개", "하단 Powered by 아티스트 명함 표시"];
+  const proFeatures = ["내 명함 이미지(앞·뒤) · 커스텀 색상 · 폰트 · 로고", "명함첩 무제한 (No.1~1,000+)", "외부 링크 12개 + PDF 첨부", "하단 Powered by 표시 제거"];
+
+  const freeBtn = (() => {
+    if (state.user && pro) return h("button", { class: "btn btn--ghost btn--wide", type: "button", disabled: true }, "프로 플랜에 포함");
+    if (state.user) return h("button", { class: "btn btn--ghost btn--wide", type: "button", onclick: () => goHome() }, "내 명함으로 가기");
+    return h("button", { class: "btn btn--ghost btn--wide", type: "button", id: "planFreeStart", onclick: () => showAuth({ lead: "무료로 내 명함을 만들려면 로그인해 주세요." }) }, "무료로 시작하기");
+  })();
+  const proBtn = pro
+    ? h("button", { class: "btn btn--brass btn--wide", type: "button", id: "planProApply", disabled: true }, "프로 사용 중")
+    : h("button", { class: "btn btn--brass btn--wide", type: "button", id: "planProApply", onclick: () => openPlanModal() }, "프로 신청하기");
+
+  section.append(h("div", { class: "plan-cards" },
+    h("article", { class: "plan-card plan-card--free" },
+      h("p", { class: "plan-card-label" }, "무료", h("span", null, "Free")),
+      h("p", { class: "plan-price" }, "0원"),
+      h("p", { class: "plan-price-sub" }, "평생 무료"),
+      h("ul", { class: "plan-list" }, freeFeatures.map(t => h("li", null, t))),
+      freeBtn),
+    h("article", { class: "plan-card plan-card--pro" },
+      h("p", { class: "plan-card-label" }, "프로", h("span", null, "Pro"), proPill()),
+      h("p", { class: "plan-price" }, "월 3,900원"),
+      h("p", { class: "plan-price-sub" }, "연 39,000원 (월간 12개월 대비 7,800원 절약)"),
+      h("ul", { class: "plan-list" }, proFeatures.map(t => h("li", null, t))),
+      proBtn)));
+
+  const rows = [
+    ["가격", ["0원", null], ["월 3,900원", "연 39,000원"]],
+    ["도안", ["기본 테마 3종", "버건디 · 잉크 · 아이보리"], ["내 명함 이미지(앞·뒤) · 커스텀 색상 · 폰트 · 로고", null]],
+    ["명함첩", ["최대 20명 (No.1~20)", null], ["무제한 (No.1~1,000+)", null]],
+    ["하단 표시", ["Powered by 아티스트 명함", null], ["표시 제거", null]],
+    ["PDF · 링크", ["외부 링크 3개", null], ["링크 12개 + PDF 첨부", null]]
+  ];
+  const cell = arr => h("td", null, arr[0], arr[1] ? h("span", null, arr[1]) : null);
+  section.append(h("div", { class: "plan-table-wrap" },
+    h("table", { class: "plan-table", "aria-label": "무료 · 프로 요금제 비교" },
+      h("thead", null, h("tr", null,
+        h("th", { scope: "col" }, "구분"),
+        h("th", { scope: "col" }, "무료 ", h("small", null, "Free")),
+        h("th", { scope: "col" }, "프로 ", h("small", null, "Pro")))),
+      h("tbody", null, rows.map(r => h("tr", null,
+        h("th", { scope: "row" }, r[0]), cell(r[1]), cell(r[2])))))));
+
+  section.append(h("p", { class: "plan-beta", id: "planBetaNotice" }, PLAN_NOTICE_TEXT));
+  section.append(h("p", { class: "plan-foot" }, "문의 · 신청: ", h("a", { href: "mailto:" + PRO_CONTACT_EMAIL }, PRO_CONTACT_EMAIL),
+    " · 관리자 계정과 샘플 명함은 모든 기능을 제한 없이 사용합니다."));
+  return section;
+}
+
+function selectedPlanBill() {
+  const el = document.querySelector('input[name="planBill"]:checked');
+  return el && el.value === "yearly" ? "yearly" : "monthly";
+}
+function planApplication() {
+  const bill = selectedPlanBill();
+  const val = id => { const el = $(id); return el ? el.value.trim() : ""; };
+  const name = val("pmName"), email = val("pmEmail"), cardId = val("pmCard");
+  const cycle = bill === "yearly" ? "연간" : "월간";
+  const price = bill === "yearly" ? "연 " + won(PRO_PRICE_YEARLY) : "월 " + won(PRO_PRICE_MONTHLY);
+  const subject = "[아티스트 명함] 프로 신청 — " + cycle + " (" + price + ")" + (name ? " · " + name : "");
+  const body = [
+    "안녕하세요. 아티스트 명함 프로(Pro) 플랜을 신청합니다.",
+    "",
+    "· 플랜: 프로(Pro) — " + cycle + " (" + price + ")",
+    "· 신청자 이름: " + (name || "(미입력)"),
+    "· 이메일: " + (email || "(미입력)"),
+    "· 명함 ID · 주소: " + (cardId || "(미입력)"),
+    "· 신청 일시: " + new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }),
+    "",
+    "입금 안내를 회신해 주시면 확인 후 입금하겠습니다.",
+    "감사합니다."
+  ].join("\n");
+  return { bill, cycle, price, subject, body, mailto: "mailto:" + PRO_CONTACT_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body) };
+}
+function syncPlanModal() {
+  const app2 = planApplication();
+  document.querySelectorAll(".bill-opt").forEach(o => o.classList.toggle("is-on", o.dataset.bill === app2.bill));
+  const mail = $("pmMail");
+  if (mail) mail.setAttribute("href", app2.mailto);
+  const sum = $("pmSummary");
+  if (sum) sum.textContent = "선택한 플랜: 프로 " + app2.cycle + " · " + app2.price + (app2.bill === "yearly" ? " (2개월분 절약)" : "");
+}
+function openPlanModal(bill) {
+  const modal = $("planModal");
+  if (!modal) return;
+  const me = state.user;
+  const card = state.myCard;
+  const nm = $("pmName"), em = $("pmEmail"), ci = $("pmCard");
+  if (nm) nm.value = (me && ((me.displayName || "").trim() || (card && card.name) || "")) || (card && card.name) || "";
+  if (em) em.value = (me && me.email) || (card && card.email) || "";
+  if (ci) ci.value = card ? publicIdOf(card) : "";
+  if (bill) {
+    document.querySelectorAll('input[name="planBill"]').forEach(r => { r.checked = r.value === (bill === "yearly" ? "yearly" : "monthly"); });
+  }
+  syncPlanModal();
+  modal.hidden = false;
+  const focus = $("pmName");
+  if (focus) { try { focus.focus(); } catch { /* ignore */ } }
+}
+function closePlanModal() { const m = $("planModal"); if (m) m.hidden = true; }
 
 /* ---------------------------------------------------------------------------
    Routing
@@ -1097,6 +1387,11 @@ function buildCard(card, mode, opts) {
     h("a", { href: BASE_URL }, BASE_URL.replace(/^https?:\/\//, "")),
     h("span", null, "© 2026 KN Sound")));
 
+  /* 무료 플랜 하단 표시 — 프로·샘플·관리자 제외 */
+  if (!cardIsPro(card, mode)) {
+    body.append(h("p", { class: "bcard-powered", id: "bcardPowered" }, "Powered by ", h("a", { href: BASE_URL }, "아티스트 명함")));
+  }
+
   root.append(body);
   return root;
 }
@@ -1228,6 +1523,7 @@ async function handleAuthUser(user) {
   state.user = user;
   state.authReady = true;
   updateHeader();
+  refreshPlanSurfaces();
 
   if (!user) {
     state.myCard = null;
@@ -1280,8 +1576,11 @@ async function loadMyCard(uid) {
   if (state.user && state.user.uid === uid) {
     state.myCard = card;
     state.myCardLoaded = true;
+    refreshPlanSurfaces();
     if (state.view === "dash" && state.dashTab === "card") renderDashCard();
     if (state.view === "dash" && state.dashTab === "book") renderBook($("dashBookPanel"));
+    if (state.view === "dash" && state.dashTab === "plan") renderPlansPanel($("dashPlanPanel"));
+    if (state.view === "book") renderBook($("bookHost"));
   }
 }
 
@@ -1314,9 +1613,11 @@ function setDashTab(tab) {
   $("dashCardPanel").hidden = tab !== "card";
   $("dashBookPanel").hidden = tab !== "book";
   $("dashInboxPanel").hidden = tab !== "inbox";
+  if ($("dashPlanPanel")) $("dashPlanPanel").hidden = tab !== "plan";
   updateBookCounts();
   if (tab === "card") renderDashCard();
   else if (tab === "book") renderBook($("dashBookPanel"));
+  else if (tab === "plan") renderPlansPanel($("dashPlanPanel"));
   else renderInbox();
 }
 
@@ -1481,6 +1782,8 @@ function renderEditor(host) {
   const card = state.myCard || {};
   const me = state.user;
   const isNew = !state.myCard;
+  const isPro = currentPlan() === PLAN_PRO;
+  pendingProNotice = "";
   editorPdf = (card.pdf && card.pdf.data) ? { name: card.pdf.name, size: card.pdf.size, data: card.pdf.data } : null;
 
   const themeId = THEMES.some(t => t.id === card.theme) ? card.theme : "burgundy";
@@ -1511,6 +1814,19 @@ function renderEditor(host) {
   const main = h("div", { class: "editor-main" });
   form.append(main);
 
+  /* 현재 플랜 · 프로 안내 */
+  const planLine = h("div", { class: "ed-plan-line" + (isPro ? " is-pro" : ""), id: "edPlanLine" },
+    h("span", { class: "ed-plan-now" }, "현재 플랜 ", h("b", null, isPro ? "프로 (Pro)" : "무료 (Free)")),
+    h("span", { class: "ed-plan-note" }, isPro
+      ? "모든 기능을 사용할 수 있습니다."
+      : "무료 플랜은 기본 테마 3종 · 외부 링크 3개 · PDF 미첨부로 저장됩니다. 프로 전용 항목은 미리보기로 체험해 볼 수 있습니다."),
+    !isPro ? h("button", { class: "link-btn", type: "button", onclick: () => openPlanModal() }, "프로 신청하기") : null);
+  const proNotice = h("div", { class: "pro-notice", id: "edProNotice", role: "status", hidden: true },
+    proPill(),
+    h("span", { class: "pro-notice-text" }),
+    h("button", { class: "btn btn--brass btn--sm", type: "button", onclick: () => openPlanModal() }, "프로 신청하기"));
+  main.append(planLine, proNotice);
+
   /* 1. 기본 정보 */
   const sec1 = h("section", { class: "ed-section" },
     h("p", { class: "ed-title" }, "기본 정보"),
@@ -1531,12 +1847,13 @@ function renderEditor(host) {
   CARD_MODES.forEach(m => {
     const radio = h("input", { type: "radio", name: "cfMode", value: m.id });
     radio.checked = m.id === look.cardMode;
-    const opt = h("label", { class: "mode-opt" + (m.id === look.cardMode ? " is-selected" : "") }, radio, h("b", null, m.name), h("span", null, m.desc));
+    const opt = h("label", { class: "mode-opt" + (m.id === look.cardMode ? " is-selected" : "") }, radio, h("b", null, m.name, (!isPro && m.id === "image") ? proPill() : null), h("span", null, m.desc));
     radio.addEventListener("change", () => {
       look.cardMode = m.id;
       modePicker.querySelectorAll(".mode-opt").forEach(o => o.classList.remove("is-selected"));
       opt.classList.add("is-selected");
       syncModePanels();
+      if (m.id === "image") proHintFeature("내 명함 이미지 도안");
     });
     modePicker.append(opt);
   });
@@ -1588,6 +1905,7 @@ function renderEditor(host) {
       themePicker.querySelectorAll(".theme-opt").forEach(o => o.classList.toggle("is-selected", o.dataset.theme === p.theme));
       themePicker.querySelectorAll('input[name="cfTheme"]').forEach(r => { r.checked = r.value === p.theme; });
       paintColorCodes(); paintSwatches(); refreshEditorPreview();
+      if (isCustomColorFor(p.theme, p.bg, p.text, p.accent)) proHintFeature("커스텀 색상");
     });
     swatchRow.append(chip);
   });
@@ -1597,6 +1915,7 @@ function renderEditor(host) {
       colorCodes[k].textContent = look[prop];
       paintSwatches();
       refreshEditorPreview();
+      if (isCustomColorFor(look.theme, look.customBg, look.customText, look.customAccent)) proHintFeature("커스텀 색상");
     });
   });
   const colorGrid = h("div", { class: "color-grid" },
@@ -1617,6 +1936,7 @@ function renderEditor(host) {
       fontPicker.querySelectorAll(".font-opt").forEach(o => o.classList.remove("is-selected"));
       opt.classList.add("is-selected");
       refreshEditorPreview();
+      if (f.id !== "elegant") proHintFeature("폰트 선택");
     });
     fontPicker.append(opt);
   });
@@ -1649,16 +1969,16 @@ function renderEditor(host) {
   }
   const logoBox = h("div", { class: "upload-box" },
     h("div", { class: "upload-head" },
-      h("span", { class: "field-label" }, "로고 이미지", h("em", null, "선택 · PNG · JPG · SVG")),
+      h("span", { class: "field-label" }, "로고 이미지", h("em", null, "선택 · PNG · JPG · SVG"), !isPro ? proPill() : null),
       h("label", { class: "btn btn--ghost btn--sm pdf-pick", for: "cfLogo" }, "로고 선택"), logoPick),
     logoStatus,
     h("p", { class: "field-hint" }, "투명 배경 PNG·WebP를 권장합니다. 자동으로 320px 이하·약 50KB 이내로 압축해 명함 상단 중앙에 표시합니다."));
 
   const designPanel = h("div", { class: "mode-panel", "data-panel": "design" },
     h("div", { class: "mode-block" }, h("p", { class: "mode-sub" }, "프리셋 테마"), themePicker),
-    h("div", { class: "mode-block" }, h("p", { class: "mode-sub" }, "색상 직접 선택"), colorGrid, swatchRow),
-    h("div", { class: "mode-block" }, h("p", { class: "mode-sub" }, "폰트"), fontPicker),
-    h("div", { class: "mode-block" }, h("p", { class: "mode-sub" }, "로고"), logoBox));
+    h("div", { class: "mode-block" }, h("p", { class: "mode-sub" }, "색상 직접 선택", !isPro ? proPill() : null), colorGrid, swatchRow),
+    h("div", { class: "mode-block" }, h("p", { class: "mode-sub" }, "폰트", !isPro ? proPill() : null), fontPicker),
+    h("div", { class: "mode-block" }, h("p", { class: "mode-sub" }, "로고", !isPro ? proPill() : null), logoBox));
 
   /* 모드 A 패널 — 앞·뒷면 이미지 */
   const frontPick = h("input", { id: "cfFront", type: "file", accept: "image/*", hidden: true });
@@ -1720,6 +2040,7 @@ function renderEditor(host) {
     linkRows.append(row);
     row.querySelector(".lr-label").focus();
     refreshEditorPreview();
+    if (!isPro && linkRows.querySelectorAll(".link-row").length > FREE_LINKS_MAX) proHintFeature("외부 링크 " + FREE_LINKS_MAX + "개 초과");
   });
 
   const pdfPick = h("input", { id: "cfPdf", type: "file", accept: ".pdf,application/pdf", hidden: true });
@@ -1746,11 +2067,11 @@ function renderEditor(host) {
     h("div", { class: "ed-grid" },
       cvField,
       h("div", { class: "field" },
-        h("span", { class: "field-label" }, "외부 링크", h("em", null, "PDF · 유튜브 · 인스타그램 · 블로그")),
+        h("span", { class: "field-label" }, "외부 링크", h("em", null, "PDF · 유튜브 · 인스타그램 · 블로그"), !isPro ? proPill() : null),
         linkRows,
         addLinkBtn),
       h("div", { class: "field" },
-        h("span", { class: "field-label" }, "소용량 PDF 첨부", h("em", null, "선택 · 500KB 이하")),
+        h("span", { class: "field-label" }, "소용량 PDF 첨부", h("em", null, "선택 · 500KB 이하"), !isPro ? proPill() : null),
         pdfBox))));
 
   /* 4. 주소 별칭 */
@@ -1837,7 +2158,19 @@ function refreshEditorPreview() {
     if (!live.name) live.name = "내 이름";
     clear(host);
     host.append(buildCard(live, "preview", {}));
+    checkLinkLimitHint();
   });
+}
+
+function checkLinkLimitHint() {
+  if (currentPlan() === PLAN_PRO) return;
+  const rows = document.querySelectorAll("#linkRows .link-row");
+  let filled = 0;
+  rows.forEach(r => {
+    const lab = r.querySelector(".lr-label"), url = r.querySelector(".lr-url");
+    if ((lab && lab.value.trim()) || (url && url.value.trim())) filled++;
+  });
+  if (filled > FREE_LINKS_MAX) proHintFeature("외부 링크 " + FREE_LINKS_MAX + "개 초과");
 }
 
 async function onLogoPick(e) {
@@ -1845,6 +2178,7 @@ async function onLogoPick(e) {
   if (!file) return;
   const m = $("edMsg"); if (m) m.hidden = true;
   if (!/^image\//.test(file.type || "")) { edError("PNG · JPG · SVG 이미지 파일만 로고로 넣을 수 있습니다."); e.target.value = ""; return; }
+  proHintFeature("로고");
   try {
     say("로고를 압축하는 중…");
     const res = await compressLogoFile(file);
@@ -1865,6 +2199,7 @@ async function onCardImagePick(e, which) {
   if (!file) return;
   const m = $("edMsg"); if (m) m.hidden = true;
   if (!/^image\//.test(file.type || "")) { edError("이미지 파일만 불러올 수 있습니다."); e.target.value = ""; return; }
+  proHintFeature("내 명함 이미지 도안");
   try {
     say((which === "front" ? "앞면" : "뒷면") + " 이미지를 압축하는 중…");
     const res = await compressCardImageFile(file);
@@ -1891,6 +2226,7 @@ function onPdfPick(e) {
     e.target.value = "";
     return;
   }
+  proHintFeature("PDF 첨부");
   const reader = new FileReader();
   reader.onload = () => {
     const dataUrl = String(reader.result || "");
@@ -1964,6 +2300,11 @@ async function onCardSubmit(e) {
   if (email && !isEmail(email)) return edError("이메일 형식을 확인해 주세요.");
   if (slug && !/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)) return edError("주소 별칭은 영문 소문자·숫자·하이픈으로 3~30자로 입력해 주세요. (하이픈으로 시작하거나 끝날 수 없습니다)");
   if (slug === SAMPLE_ID) return edError("「sample」은 예시 명함 주소로 사용할 수 없습니다. 다른 별칭을 입력해 주세요.");
+  if (cardMode === "image" && currentPlan() !== PLAN_PRO) {
+    showProNotice("내 명함 이미지 도안 — 프로 전용 기능입니다. 무료 플랜에서는 기본 테마 3종으로 저장할 수 있습니다.");
+    say("프로 전용 기능이 포함되어 저장할 수 없습니다");
+    return edError("「내 명함 이미지」 도안은 프로 전용 기능입니다. 무료 플랜에서는 기본 테마 3종으로 저장됩니다. 프로로 업그레이드하면 내 명함 이미지로 저장할 수 있습니다.");
+  }
   if (cardMode === "image" && !look.cardImageFront && !look.cardImageBack) return edError("「내 명함 이미지」 방식은 앞면(또는 뒷면) 이미지를 불러와 주세요.");
 
   const links = collectEditorLinks();
@@ -1978,6 +2319,23 @@ async function onCardSubmit(e) {
   });
   if (badUrl) return edError("외부 링크 주소는 http:// 또는 https:// 로 시작하는 올바른 주소를 입력해 주세요.");
   if (links.length > LINKS_MAX) return edError("외부 링크는 최대 " + LINKS_MAX + "개까지 넣을 수 있습니다.");
+
+  /* 무료 플랜 제한 — 프로 전용 기능은 미리보기로만 체험하고 저장 시 제한 */
+  const isPro = currentPlan() === PLAN_PRO;
+  if (!isPro) {
+    const proUse = [];
+    if (cardMode === "image") proUse.push("내 명함 이미지 도안");
+    if (isCustomColorFor(theme, look.customBg, look.customText, look.customAccent)) proUse.push("커스텀 색상");
+    if (look.fontPreset && look.fontPreset !== "elegant") proUse.push("폰트 선택");
+    if (look.logoImage) proUse.push("로고");
+    if (editorPdf) proUse.push("PDF 첨부");
+    if (links.length > FREE_LINKS_MAX) proUse.push("외부 링크 " + FREE_LINKS_MAX + "개 초과");
+    if (proUse.length) {
+      showProNotice(proUse.join(" · ") + " — 프로 전용 기능입니다. 해당 항목을 무료 범위로 되돌리거나, 프로 플랜으로 저장해 주세요.");
+      say("프로 전용 기능이 포함되어 저장할 수 없습니다");
+      return edError("프로 전용 기능이 포함되어 저장할 수 없습니다 (" + proUse.join(", ") + "). 무료 플랜은 기본 테마 3종 · 외부 링크 3개 · PDF 미첨부로 저장됩니다. 프로로 업그레이드하면 그대로 저장됩니다.");
+    }
+  }
 
   if (slug) {
     try {
@@ -2005,16 +2363,19 @@ async function onCardSubmit(e) {
     updatedAt: serverTimestamp()
   };
   if (slug) data.slug = slug;
-  if (editorPdf) data.pdf = { name: editorPdf.name.slice(0, 120), size: editorPdf.size, data: editorPdf.data };
-  if (cardMode === "image") {
-    if (look.cardImageFront) data.cardImageFront = { name: (look.cardImageFront.name || "front.jpg").slice(0, 140), size: look.cardImageFront.size, data: look.cardImageFront.data };
-    if (look.cardImageBack) data.cardImageBack = { name: (look.cardImageBack.name || "back.jpg").slice(0, 140), size: look.cardImageBack.size, data: look.cardImageBack.data };
-  } else {
-    data.customBg = isHex6(look.customBg) ? look.customBg : (THEME_COLORS[theme] || THEME_COLORS.burgundy).bg;
-    data.customText = isHex6(look.customText) ? look.customText : (THEME_COLORS[theme] || THEME_COLORS.burgundy).text;
-    data.customAccent = isHex6(look.customAccent) ? look.customAccent : (THEME_COLORS[theme] || THEME_COLORS.burgundy).accent;
-    data.fontPreset = FONTS.some(f => f.id === look.fontPreset) ? look.fontPreset : "elegant";
-    if (look.logoImage) data.logoImage = { name: (look.logoImage.name || "logo").slice(0, 140), size: look.logoImage.size, data: look.logoImage.data };
+  if (isPro) {
+    /* 프로 플랜: 도안 커스텀 · 이미지 모드 · PDF 첨부 저장 */
+    if (editorPdf) data.pdf = { name: editorPdf.name.slice(0, 120), size: editorPdf.size, data: editorPdf.data };
+    if (cardMode === "image") {
+      if (look.cardImageFront) data.cardImageFront = { name: (look.cardImageFront.name || "front.jpg").slice(0, 140), size: look.cardImageFront.size, data: look.cardImageFront.data };
+      if (look.cardImageBack) data.cardImageBack = { name: (look.cardImageBack.name || "back.jpg").slice(0, 140), size: look.cardImageBack.size, data: look.cardImageBack.data };
+    } else {
+      data.customBg = isHex6(look.customBg) ? look.customBg : (THEME_COLORS[theme] || THEME_COLORS.burgundy).bg;
+      data.customText = isHex6(look.customText) ? look.customText : (THEME_COLORS[theme] || THEME_COLORS.burgundy).text;
+      data.customAccent = isHex6(look.customAccent) ? look.customAccent : (THEME_COLORS[theme] || THEME_COLORS.burgundy).accent;
+      data.fontPreset = FONTS.some(f => f.id === look.fontPreset) ? look.fontPreset : "elegant";
+      if (look.logoImage) data.logoImage = { name: (look.logoImage.name || "logo").slice(0, 140), size: look.logoImage.size, data: look.logoImage.data };
+    }
   }
 
   const saveBtn = $("cardSaveBtn");
@@ -2027,10 +2388,14 @@ async function onCardSubmit(e) {
       return edError("첨부한 이미지와 PDF의 용량 합이 커서 저장할 수 없습니다. PDF 또는 이미지 한 장을 빼고 다시 시도해 주세요.");
     }
     await setDoc(doc(db, "public_cards", me.uid), data);
+    const prevPlan = (state.myCard && state.myCard.plan) ? state.myCard.plan : null;
     state.myCard = Object.assign({ id: me.uid }, data);
+    if (prevPlan && !data.plan) state.myCard.plan = prevPlan;   // 세션 중 읽어 들인 plan: "pro" 유지(문서는 규칙상 plan을 저장하지 않음)
     state.myCardLoaded = true;
     state.editing = false;
+    clearProNotice();
     renderDashCard();
+    refreshPlanSurfaces();
     say(isNew ? "명함이 만들어졌습니다" : "명함이 저장되었습니다");
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (err) {
@@ -2543,11 +2908,22 @@ function bindStatic() {
 
   $("qrClose").addEventListener("click", closeQr);
   $("qrModal").addEventListener("click", e => { if (e.target === $("qrModal")) closeQr(); });
+  $("plansBack").addEventListener("click", plansBack);
+  $("planModal").addEventListener("click", e => { if (e.target === $("planModal")) closePlanModal(); });
+  $("planModalClose").addEventListener("click", closePlanModal);
+  $("planModalDone").addEventListener("click", closePlanModal);
+  document.querySelectorAll('input[name="planBill"]').forEach(r => r.addEventListener("change", syncPlanModal));
+  ["pmName", "pmEmail", "pmCard"].forEach(id => { const el = $(id); if (el) el.addEventListener("input", syncPlanModal); });
+  $("pmCopy").addEventListener("click", () => {
+    const app = planApplication();
+    copyText(app.subject + "\n\n" + app.body, ok => say(ok ? "신청 정보를 복사했습니다 · " + PRO_CONTACT_EMAIL + " 로 보내 주세요" : "복사하지 못했습니다"));
+  });
   $("lightboxClose").addEventListener("click", closeLightbox);
   $("lightbox").addEventListener("click", e => { if (e.target === $("lightbox")) closeLightbox(); });
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
     if (!$("qrModal").hidden) closeQr();
+    if (!$("planModal").hidden) closePlanModal();
     if (!$("lightbox").hidden) closeLightbox();
     if (addChoiceEl) closeAddChoice(true);
   });
@@ -2556,6 +2932,7 @@ function bindStatic() {
 function init() {
   bindStatic();
   updateBookCounts();
+  renderLandingPlans();
 
   const params = new URLSearchParams(location.search);
   state.publicId = params.get("id") || null;
