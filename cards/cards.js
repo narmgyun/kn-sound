@@ -66,11 +66,11 @@ const THEME_COLORS = {
   ivory: { bg: "#f3eee2", text: "#231d18", accent: "#8a6b2f" }
 };
 const FONTS = [
-  { id: "elegant", name: "클래식 세리프", desc: "Cormorant Garamond + Pretendard", display: '"Cormorant Garamond"', name: "Pretendard", body: "Pretendard" },
-  { id: "modern", name: "모던 고딕", desc: "Pretendard", display: "Pretendard", name: "Pretendard", body: "Pretendard" },
-  { id: "hahmlet", name: "문학 세리프", desc: "Hahmlet", display: "Hahmlet", name: "Hahmlet", body: "Hahmlet" },
-  { id: "noto", name: "단정한 명조", desc: "Noto Serif KR", display: '"Noto Serif KR"', name: '"Noto Serif KR"', body: '"Noto Serif KR"' },
-  { id: "gowun", name: "고운 명조", desc: "Gowun Batang", display: '"Gowun Batang"', name: '"Gowun Batang"', body: '"Gowun Batang"' }
+  { id: "elegant", name: "클래식 세리프", desc: "Cormorant Garamond + Pretendard", display: '"Cormorant Garamond"', nameFont: "Pretendard", body: "Pretendard" },
+  { id: "modern", name: "모던 고딕", desc: "Pretendard", display: "Pretendard", nameFont: "Pretendard", body: "Pretendard" },
+  { id: "hahmlet", name: "문학 세리프", desc: "Hahmlet", display: "Hahmlet", nameFont: "Hahmlet", body: "Hahmlet" },
+  { id: "noto", name: "단정한 명조", desc: "Noto Serif KR", display: '"Noto Serif KR"', nameFont: '"Noto Serif KR"', body: '"Noto Serif KR"' },
+  { id: "gowun", name: "고운 명조", desc: "Gowun Batang", display: '"Gowun Batang"', nameFont: '"Gowun Batang"', body: '"Gowun Batang"' }
 ];
 const COLOR_PRESETS = [
   { name: "버건디 & 금박", bg: "#2a0d10", text: "#f4f1ea", accent: "#d4b06a", theme: "burgundy" },
@@ -1601,7 +1601,7 @@ function renderEditor(host) {
   FONTS.forEach(f => {
     const radio = h("input", { type: "radio", name: "cfFont", value: f.id });
     radio.checked = f.id === look.fontPreset;
-    const fam = f.name === "Pretendard" ? "Pretendard, sans-serif" : f.name + ", serif";
+    const fam = f.nameFont === "Pretendard" ? "Pretendard, sans-serif" : f.nameFont + ", serif";
     const opt = h("label", { class: "font-opt" + (f.id === look.fontPreset ? " is-selected" : "") }, radio,
       h("span", { class: "font-sample", style: "font-family:" + fam }, "가나다 ABC"),
       h("b", null, f.name), h("span", null, f.desc));
