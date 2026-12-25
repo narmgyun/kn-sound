@@ -34,10 +34,10 @@ kn-sound-web/
     member.css      회원 포털 스타일 (홈페이지 토큰 재사용)
     member.js       Firebase Auth + Cloud Firestore (Spark 무료 플랜) 연동
   card/             디지털 명함 (단독 1페이지, index.html)
-  cards/
-    index.html      웹 명함 카드 앱 (내 명함 만들기·관리, 1:1 메시지·파일 전송)
-    cards.css       카드 앱 스타일 (명함 테마 3종: 버건디 & 금박 · 잉크 블랙 & 브라스 · 아이보리 & 잉크)
-    cards.js        Firebase Auth + Cloud Firestore 연동 (public_cards · card_threads)
+  cards/            아티스트 명함 (구 KN Sound Cards) — 내 명함 · 명함첩 · 1:1 메시지
+    index.html      아티스트 명함 앱 (내 명함 만들기·관리, 명함첩, 1:1 메시지·파일 전송)
+    cards.css       앱 스타일 (프리셋 테마 3종 + 직접 디자인 색상·폰트·로고, 내 명함 이미지 모드, 명함첩, 저장 선택 시트)
+    cards.js        Firebase Auth + Cloud Firestore 연동 (public_cards · card_threads) · 명함첩 localStorage
 ```
 
 ## 회원 공간 (Firebase)
@@ -69,13 +69,23 @@ kn-sound-web/
 - 보안 규칙(`site_stats`): 읽기는 관리자(`narmgyun@gmail.com`)만. 쓰기는 누구나 가능하되 날짜 형식인 문서 id, 허용된 8개 정수 필드만, 한 번의 쓰기에서 필드마다 `+1` 또는 `+0`만 허용한다(음수·문자열·임의 값·delete 차단).
 - 관리자 화면(`/member/` → 「방문자 통계」 탭): 오늘 방문자 · 최근 7일 방문자 · 누적 방문자, 페이지별(홈페이지/웹 명함/회원 공간) 오늘·7일·누적, 최근 14일 일별 표, 새로고침 버튼.
 
-## 웹 명함 카드 앱 (`/cards/`, Firebase)
+## 아티스트 명함 (`/cards/`, Firebase)
 
 - 주소: `https://narmgyun.github.io/kn-sound/cards/` · 샘플 명함 `?id=sample` · 내 명함 `?id=<내 계정 ID 또는 주소 별칭>`
+- 앱 이름: **아티스트 명함**(KN Sound) — 2026-12-25 `KN Sound Cards`에서 변경. `<title>`·OG·헤더 브랜드·랜딩·푸터 모두 `아티스트 명함`.
 - 회원 공간과 같은 Firebase 프로젝트(`kn-sound-web`)의 Auth(이메일/비밀번호 + Google)를 쓰고, 명함과 메시지는 Firestore에 저장한다(Spark 무료, Storage 미사용).
-- **내 명함 만들기·관리**: 이름(국문/영문)·직함·파트/악기·소속·전화·이메일·한 줄 소개, 테마 3종 선택, 약력·포트폴리오 요약(줄 단위 목록), 외부 링크(최대 12개), 소용량 PDF 직접 첨부(500KB 이하 → data URL), 주소 별칭(영문 소문자·숫자·하이픈 3~30자, 선택).
+- **내 명함 만들기·관리**: 이름(국문/영문)·직함·파트/악기·소속·전화·이메일·한 줄 소개, 약력·포트폴리오 요약(줄 단위 목록), 외부 링크(최대 12개), 소용량 PDF 직접 첨부(500KB 이하 → data URL), 주소 별칭(영문 소문자·숫자·하이픈 3~30자, 선택).
+  - **도안 — 직접 디자인(모드 B)**: 프리셋 테마 3종(버건디 & 금박 · 잉크 블랙 & 브라스 · 아이보리 & 잉크) + 배경색/글자색/강조색 직접 선택(`input[type=color]` + 추천 색 조합 6종) + 폰트 5종(Cormorant Garamond + Pretendard · Pretendard · Hahmlet · Noto Serif KR · Gowun Batang, Google Fonts 로드) + 로고 업로드(PNG·JPG·WebP·SVG → 캔버스로 320px 이하·data URL ≤70,000자 자동 압축, 삭제 버튼).
+  - **도안 — 내 명함 이미지(모드 A)**: 앞면(필수)·뒷면(선택) 이미지를 불러와 HTML 명함 영역을 대체. 캔버스로 긴 변 960px·JPEG 자동 압축(data URL ≤190,000자). 둘 다 있으면 명함 안의 앞면/뒷면 탭으로 전환. 연락 버튼·공개 자료·약력·메시지 버튼은 아래에 그대로 유지.
+  - 편집 화면 오른쪽(모바일은 위)에 **실시간 미리보기** — 모드·이미지·색상·폰트·로고·텍스트를 바꿀 때마다 즉시 반영.
+  - 저장 필드(신규, 규칙 검증): `cardMode`('design'|'image'), `cardImageFront`·`cardImageBack`({name,size,data}), `customBg`·`customText`·`customAccent`(#rrggbb), `fontPreset`('elegant'|'modern'|'hahmlet'|'noto'|'gowun'), `logoImage`({name,size,data}). 문서 1MiB 한도 안에서 앞·뒷면 합계가 크면 저장 시 자동 재압축.
   - 컬렉션 `public_cards/{uid}`: 누구나 읽기 가능(공개 명함), 쓰기·삭제는 본인 계정(`request.auth.uid == uid`)만(관리자 삭제 예외).
-  - 내 명함 화면: 공개 주소 복사, 전화번호/이메일 입력 → 문자(`sms:`)·메일(`mailto:`)·공유(`navigator.share`, 미지원 시 문구+링크 복사) 원클릭 발송, 연락처(.vcf) 다운로드, QR 코드(qrcode-generator CDN).
+  - 내 명함 화면(「명함 보내기」 패널): 공개 주소 복사, 받는 분 전화번호/이메일 입력 → **보낼 문구 직접 편집**(명함 링크 자동 포함, 문구 초기화) → `문자 앱으로 보내기`(iOS `sms:<번호>&body=`, Android 등 `sms:<번호>?body=` 자동 구분) · `메일로 보내기` · `공유 시트`(`navigator.share`) · `링크 복사` · `연락처 저장(.vcf)` · `QR 코드` · `1:1 메시지함` 바로가기. 웹에서 자동 백그라운드 문자 발송은 유료 문자 API 연동이 필요한 추후 옵션임을 안내.
+- **명함첩 (No. 1 내 명함 · No. 2~ 받은 명함)** — localStorage(`artistcard_book_v1:meta`의 `nextNo`, `artistcard_book_v1:item:<번호>` 항목별 키), 로그인 없이 동작.
+  - 명함 링크(`?id=…`)를 처음 연 방문자에게 하단 선택 카드(세션 `artistcard_ask_v1:<id>`로 세션 내 1회): 「내 명함첩에 저장 · No. N」 / 「연락처에 추가 (.vcf)」 / 「명함만 보기」. 저장 후에는 「저장됨 · No. N」으로 표시.
+  - 번호는 `No. 1` = 내 명함(로그인한 본인 명함, 없으면 안내), 받은 명함은 2부터 단조 증가(`nextNo`) — 삭제해도 번호를 재사용하지 않음. 같은 명함(`cardId` 또는 이름+전화/이메일)은 새 번호를 만들지 않고 기존 번호를 갱신.
+  - 「명함첩」 화면(로그아웃 상태에서는 헤더·공개 명함 상단의 `명함첩` 버튼, 로그인 후에는 대시보드 탭): 번호·이름·소속/직함·연락처 목록, 이름·번호·소속 검색, 탭해서 명함 열기, `.vcf` 저장, 2단계 확인 삭제.
+  - 로그인 사용자의 명함첩에는 클라우드 동기화 없이 기기 localStorage에만 저장된다.
 - **1:1 메시지·파일**: 공개 명함 하단 「메시지 · 파일 보내기」 → 로그인 후 명함 주인과 대화방 `card_threads/{threadId}`(threadId = 두 uid 정렬 결합)를 열고 실시간(`onSnapshot`) 채팅.
   - 메시지 `card_threads/{threadId}/messages/{msgId}`: `senderUid`·`senderName`·`text`(≤2000자, URL 자동 링크)·선택 `attachment`(`kind: image|file`, `name`, `size`, `mime`, `data` data URL ≤750,000자)·`createdMs`·`createdAt`.
   - 이미지: `<input type=file accept=image/*>` → 캔버스로 긴 변 최대 900px·150KB 이하 JPEG 자동 압축.
