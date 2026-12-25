@@ -596,6 +596,13 @@ function renderBook(host) {
       h("div", { class: "book-acts" },
         h("button", { class: "btn btn--ghost btn--sm", type: "button", onclick: () => { downloadVcf(mine); say("연락처 파일(.vcf)을 저장했습니다"); } }, ".vcf"),
         h("button", { class: "btn btn--ghost btn--sm", type: "button", onclick: editMine }, "수정"))));
+  } else if (state.user && !state.myCardLoaded) {
+    host.append(h("div", { class: "book-item book-item--mine book-item--placeholder" },
+      h("div", { class: "book-main" },
+        h("span", { class: "book-no" }, "No. 1"),
+        h("span", { class: "book-info" },
+          h("span", { class: "book-name" }, "내 명함"),
+          h("span", { class: "book-sub" }, "내 명함을 불러오는 중…")))));
   } else if (state.user) {
     host.append(h("div", { class: "book-item book-item--mine book-item--placeholder" },
       h("div", { class: "book-main" },
