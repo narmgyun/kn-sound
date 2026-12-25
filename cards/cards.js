@@ -1366,7 +1366,7 @@ function buildSharePanel(card) {
     h("div", { class: "share-msg-head" }, h("label", { for: "shareMsg" }, "보낼 문구 · 직접 고칠 수 있어요 (명함 링크 포함)"), resetMsg),
     msgBox));
 
-  const smsA = h("a", { class: "btn btn--brass is-off", id: "shareSms", href: "#", role: "button" }, "문자 앱으로 보내기");
+  const smsA = h("a", { class: "btn btn--brass is-off", id: "shareSms", href: "#", role: "button" }, "문자 보내기");
   const mailA = h("a", { class: "btn btn--ghost is-off", id: "shareMail", href: "#", role: "button" }, "메일로 보내기");
   const shareB = h("button", { class: "btn btn--ghost", id: "shareSheet", type: "button" }, "공유 시트");
   const copyB = h("button", { class: "btn btn--ghost", id: "shareCopy", type: "button" }, "링크 복사");
