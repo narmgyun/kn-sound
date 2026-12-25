@@ -1,0 +1,34 @@
+{
+  "name": "아티스트 명함",
+  "short_name": "아티스트 명함",
+  "description": "내 명함과 받은 명함을 번호순 명함첩에 담고, 문자·메일·공유로 보내고, 1:1 메시지와 파일을 주고받는 디지털 명함.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#4b1d28",
+  "background_color": "#faf6ef",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

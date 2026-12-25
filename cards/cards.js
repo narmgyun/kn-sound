@@ -840,7 +840,8 @@ const state = {
   sending: false,
   forceScroll: false,
   bookFrom: "landing",      // 명함첩에서 「뒤로」 눌렀을 때 돌아갈 화면
-  plansFrom: "landing"      // 요금제 화면에서 「뒤로」 눌렀을 때 돌아갈 화면
+  plansFrom: "landing",     // 요금제 화면에서 「뒤로」 눌렀을 때 돌아갈 화면
+  installPrompt: null       // beforeinstallprompt 이벤트 (Android·Chromium 원클릭 설치)
 };
 let editorPdf = null;
 let editorLook = null;
@@ -2867,6 +2868,147 @@ function threadBack() {
 }
 
 /* ---------------------------------------------------------------------------
+   앱 설치 (PWA) — 홈 화면에 추가
+   · Android/Chromium: beforeinstallprompt 를 잡아 두었다가 버튼 클릭 시 prompt() 원클릭 설치
+   · iOS Safari(미설치): 2단계 그림 안내 모달 (공유 버튼 → 홈 화면에 추가 → 추가)
+   · 기타(데스크톱 등): 브라우저 주소창 설치 아이콘·즐겨찾기 안내
+   · 이미 standalone(홈 화면 앱)으로 실행 중이면 설치 버튼을 숨긴다.
+   --------------------------------------------------------------------------- */
+const INSTALL_TARGET_IDS = ["landingInstallRow", "installBtnDash"];
+
+function isStandaloneMode() {
+  try {
+    if (navigator.standalone === true) return true;
+    if (!window.matchMedia) return false;
+    return window.matchMedia("(display-mode: standalone)").matches ||
+           window.matchMedia("(display-mode: fullscreen)").matches ||
+           window.matchMedia("(display-mode: minimal-ui)").matches;
+  } catch (err) {
+    return false;
+  }
+}
+
+function isAndroidDevice() { return /Android/i.test(navigator.userAgent || ""); }
+
+function isInAppBrowser() {
+  const ua = navigator.userAgent || "";
+  return /KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|NAVER\(|DaumApps|Daum[ ]|Line\/|BAND\/|TikTok|musical_ly|Snapchat|Twitter/i.test(ua);
+}
+
+function refreshInstallUI() {
+  const standalone = isStandaloneMode();
+  for (const id of INSTALL_TARGET_IDS) {
+    const el = $(id);
+    if (el) el.hidden = standalone;
+  }
+}
+
+function installOtherSteps() {
+  const b = t => h("b", null, t);
+  const ua = navigator.userAgent || "";
+  if (isAndroidDevice()) {
+    return [
+      ["Chrome 오른쪽 위 ", b("⋮"), " 메뉴를 엽니다."],
+      [b("‘앱 설치’"), " 또는 ", b("‘홈 화면에 추가’"), "를 누르고 확인을 탭합니다."]
+    ];
+  }
+  if (/Edg\//.test(ua)) {
+    return [
+      ["주소창 오른쪽의 ", b("설치 아이콘"), "을 누릅니다."],
+      ["또는 오른쪽 위 ", b("⋯"), " 메뉴 → ", b("‘앱’"), " → ", b("‘이 사이트를 앱으로 설치’")]
+    ];
+  }
+  if (/Chrome\//.test(ua)) {
+    return [
+      ["주소창 오른쪽의 ", b("설치 아이콘"), "(모니터·아래 화살표 모양)을 누릅니다."],
+      ["또는 오른쪽 위 ", b("⋮"), " 메뉴 → ", b("‘저장 및 공유’"), " → ", b("‘앱 설치’")]
+    ];
+  }
+  if (/Firefox\//.test(ua)) {
+    return [["메뉴 ", b("☰"), " → ", b("‘앱’"), " 또는 주소창의 설치 아이콘을 누릅니다."]];
+  }
+  if (/Safari\//.test(ua)) {
+    return [["상단 메뉴 ", b("파일"), " → ", b("‘Dock에 추가’"), "를 선택합니다."]];
+  }
+  return [["브라우저 메뉴에서 ", b("‘앱 설치’"), " 또는 ", b("‘홈 화면에 추가’"), "를 찾아 누릅니다."]];
+}
+
+function openInstallGuide() {
+  const modal = $("installModal");
+  if (!modal) return;
+  const ios = isIOS();
+  modal.dataset.kind = ios ? "ios" : "other";
+  $("installIosGuide").hidden = !ios;
+  $("installOtherGuide").hidden = ios;
+  $("installInAppLine").hidden = !(ios && isInAppBrowser());
+  $("installLead").textContent = ios
+    ? "Safari 공유 메뉴에서 홈 화면에 추가하면 주소창 없이 앱처럼 열립니다."
+    : "브라우저 메뉴에서 설치를 누르면 홈 화면·바탕화면에 아이콘이 추가됩니다.";
+  if (!ios) {
+    const list = $("installOtherList");
+    clear(list);
+    for (const parts of installOtherSteps()) list.append(h("li", null, ...parts));
+    $("installOtherNote").textContent = "한 번 설치하면 홈 화면 아이콘으로 앱처럼 열리고 주소창이 사라집니다.";
+  }
+  modal.hidden = false;
+  const closeBtn = $("installModalClose");
+  if (closeBtn) closeBtn.focus();
+}
+function closeInstallModal() {
+  const m = $("installModal");
+  if (m) m.hidden = true;
+}
+
+async function onInstallClick() {
+  if (isStandaloneMode()) return;
+  const ev = state.installPrompt;
+  if (ev && typeof ev.prompt === "function") {
+    try {
+      ev.prompt();
+      const choice = await ev.userChoice;
+      state.installPrompt = null;
+      refreshInstallUI();
+      if (choice && choice.outcome === "accepted") say("앱을 설치했습니다 · 홈 화면 아이콘으로 열어 보세요");
+      else say("설치를 취소했습니다");
+      return;
+    } catch (err) {
+      console.warn("install prompt failed", err);
+      state.installPrompt = null;
+    }
+  }
+  openInstallGuide();
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  if (!/^https?:$/.test(location.protocol)) return;
+  navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(err => {
+    console.warn("service worker register failed", err);
+  });
+}
+
+function initInstall() {
+  refreshInstallUI();
+  try {
+    const mq = window.matchMedia("(display-mode: standalone)");
+    if (mq.addEventListener) mq.addEventListener("change", refreshInstallUI);
+    else if (mq.addListener) mq.addListener(refreshInstallUI);
+  } catch (err) { /* 구형 브라우저 */ }
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    state.installPrompt = e;
+    refreshInstallUI();
+  });
+  window.addEventListener("appinstalled", () => {
+    state.installPrompt = null;
+    closeInstallModal();
+    refreshInstallUI();
+    say("홈 화면에 앱을 설치했습니다");
+  });
+  registerServiceWorker();
+}
+
+/* ---------------------------------------------------------------------------
    Static bindings & init
    --------------------------------------------------------------------------- */
 function bindStatic() {
@@ -2908,6 +3050,10 @@ function bindStatic() {
 
   $("qrClose").addEventListener("click", closeQr);
   $("qrModal").addEventListener("click", e => { if (e.target === $("qrModal")) closeQr(); });
+  document.querySelectorAll("[data-install]").forEach(btn => btn.addEventListener("click", onInstallClick));
+  $("installModalClose").addEventListener("click", closeInstallModal);
+  $("installModalX").addEventListener("click", closeInstallModal);
+  $("installModal").addEventListener("click", e => { if (e.target === $("installModal")) closeInstallModal(); });
   $("plansBack").addEventListener("click", plansBack);
   $("planModal").addEventListener("click", e => { if (e.target === $("planModal")) closePlanModal(); });
   $("planModalClose").addEventListener("click", closePlanModal);
@@ -2925,6 +3071,7 @@ function bindStatic() {
     if (!$("qrModal").hidden) closeQr();
     if (!$("planModal").hidden) closePlanModal();
     if (!$("lightbox").hidden) closeLightbox();
+    if (!$("installModal").hidden) closeInstallModal();
     if (addChoiceEl) closeAddChoice(true);
   });
 }
@@ -2933,6 +3080,7 @@ function init() {
   bindStatic();
   updateBookCounts();
   renderLandingPlans();
+  initInstall();
 
   const params = new URLSearchParams(location.search);
   state.publicId = params.get("id") || null;

@@ -1690,3 +1690,71 @@ a.brow:hover .brow-arrow{ transform:translateX(2px); }
   .app-header-actions .btn--sm{ padding:0 9px; font-size:12px; }
   .who-chip{ max-width:110px; padding-right:8px; }
 }
+
+/* ---------- 앱 설치 (PWA · 홈 화면에 추가) -------------------------------- */
+.install-row{
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  max-width:420px; margin:12px auto 0;
+}
+.install-row .btn{ width:100%; }
+.install-hint{
+  font-size:11px; letter-spacing:.02em; color:var(--muted-soft); text-align:center;
+}
+.btn--install{
+  border:1px solid rgba(212,176,106,.55);
+  background:linear-gradient(180deg, rgba(75,27,31,.52) 0%, rgba(42,13,16,.62) 100%);
+  color:var(--gold-bright);
+}
+.btn--install:hover:not(:disabled){
+  border-color:rgba(212,176,106,.86);
+  background:linear-gradient(180deg, rgba(86,32,40,.66) 0%, rgba(52,17,22,.74) 100%);
+  color:#fbf1d6;
+}
+.dash-actions{ display:flex; align-items:center; gap:8px; flex:none; }
+.dash-actions .btn{ white-space:nowrap; }
+.dash-actions .btn--install{ padding:0 10px; }
+
+.modal--install{ padding:14px; }
+.modal-card--install{
+  position:relative; max-width:440px; text-align:left;
+  padding:22px 18px 16px; max-height:calc(100dvh - 28px); overflow-y:auto;
+}
+.install-lead{ margin-top:6px; font-size:12.5px; line-height:1.6; color:#5c554b; }
+.install-inapp{
+  margin-top:10px; padding:10px 12px; border:1px solid rgba(75,27,31,.3); border-radius:2px;
+  background:rgba(75,27,31,.07); font-size:12px; line-height:1.55; color:#3d3730;
+}
+.install-inapp b{ color:var(--burgundy); }
+.install-steps{ display:grid; gap:10px; margin-top:12px; }
+.install-step{
+  position:relative; padding:12px 12px 12px 42px;
+  border:1px solid rgba(75,27,31,.18); border-radius:2px; background:#fffdf8;
+}
+.install-step-num{
+  position:absolute; left:12px; top:12px; width:22px; height:22px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--burgundy); color:var(--gold-bright);
+  font-family:var(--display); font-size:13px; font-weight:600; line-height:1;
+}
+.install-step-title{ font-size:13.5px; font-weight:700; line-height:1.45; color:#1b1714; }
+.install-step-title b{ color:var(--burgundy); font-weight:700; }
+.install-step-desc{ margin-top:3px; font-size:11.5px; line-height:1.55; color:#5c554b; }
+.install-figure{ margin:10px 0 0; }
+.install-figure svg{ display:block; width:100%; height:auto; max-width:300px; margin:0 auto; }
+.install-other-list{ display:grid; gap:8px; margin-top:12px; }
+.install-other-list li{
+  position:relative; padding-left:16px; font-size:12.5px; line-height:1.6; color:#3d3730;
+}
+.install-other-list li::before{
+  content:""; position:absolute; left:2px; top:8px; width:5px; height:5px; border-radius:50%;
+  background:var(--burgundy);
+}
+.install-other-list li b{ color:#1b1714; }
+.install-other-note{ margin-top:10px; font-size:11.5px; line-height:1.55; color:#6d675d; }
+.modal-card--install .modal-close{ margin-top:14px; }
+@media (max-width:400px){
+  .dash-bar{ gap:8px; }
+  .dash-actions{ gap:6px; }
+  .dash-actions .btn--sm{ padding:0 9px; font-size:12px; }
+  .dash-actions .btn--install svg{ display:none; }
+}

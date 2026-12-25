@@ -38,6 +38,9 @@ kn-sound-web/
     index.html      아티스트 명함 앱 (내 명함 만들기·관리, 명함첩, 1:1 메시지·파일 전송)
     cards.css       앱 스타일 (프리셋 테마 3종 + 직접 디자인 색상·폰트·로고, 내 명함 이미지 모드, 명함첩, 저장 선택 시트)
     cards.js        Firebase Auth + Cloud Firestore 연동 (public_cards · card_threads) · 명함첩 localStorage
+    manifest.webmanifest  PWA 매니페스트 (앱 이름 · standalone · 테마/배경색 · 아이콘)
+    sw.js           최소 서비스워커 (같은 출처 GET · /cards/ 범위만 네트워크 우선 캐시)
+    icons/          앱 아이콘 icon-192.png · icon-512.png · apple-touch-icon.png (180×180)
 ```
 
 ## 회원 공간 (Firebase)
@@ -99,6 +102,7 @@ kn-sound-web/
   - 문서/PDF: `.pdf,.txt,.doc,.docx,.musicxml,.xml,.mid` → 500KB 이하만 data URL 저장(말풍선에서 파일명·크기·원클릭 다운로드), 500KB 초과 시 클라우드 링크 안내.
   - 명함 주인 「메시지함」 탭: `ownerUid == me`·`visitorUid == me` 두 쿼리(복합 색인 불필요)를 합쳐 최신순 표시, 안 읽음 점(`lastSender != me && readAt[me] < updatedMs`), 대화 열면 `readAt.{uid}` 갱신.
 - **보안 규칙**(`work/kn-sound-web/firestore.rules`): `public_cards` 읽기 공개·쓰기 본인만(필드 길이·테마·링크 수·PDF 크기 검증), `card_threads`·`messages`는 `participants`(2명) 참여자만 읽기/생성(메시지 `senderUid == request.auth.uid`, 텍스트 ≤2000자·첨부 data URL ≤750,000자, 수정 불가·본인 메시지만 삭제). 메시지 읽기·쓰기는 부모 대화방 `get()` 으로 참여 여부 확인.
+- **홈 화면 설치 (PWA)** — 2026-12-25 추가. `manifest.webmanifest`(`name`·`short_name` `아티스트 명함`, `start_url`/`scope` `./`, `display` `standalone`, `theme_color` `#4b1d28`, `background_color` `#faf6ef`) + `sw.js`(네트워크 우선, 같은 출처 GET 중 `/cards/` 범위만 캐시 — Firebase·CDN·폰트 요청은 가로채지 않음, `CACHE_NAME` `artistcard-pwa-20261225a`) + `icons/`(버건디 #4b1d28 바탕 금박 명함·`AN` 모노그램). 랜딩 히어로·대시보드 머리에 `앱으로 설치` 버튼(standalone 실행 중이면 숨김). Android/Chromium은 `beforeinstallprompt` → 버튼 클릭 시 원클릭 `prompt()`, iOS Safari는 2단계 그림 안내 모달(① 하단 공유 버튼 → ② 홈 화면에 추가 → 오른쪽 위 추가, 인앱 브라우저면 “오른쪽 아래 Safari로 열기 먼저 눌러 주세요” 안내), 그 외 브라우저는 주소창 설치 아이콘·즐겨찾기 안내.
 - 참고: 이 페이지는 방문자 통계(`stats.js`)를 싣지 않는다(`/cards/`가 홈 통계로 잡히지 않도록).
 
 ## 로컬에서 보기
