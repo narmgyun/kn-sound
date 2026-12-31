@@ -4,7 +4,7 @@
    · 같은 출처(same-origin)의 GET 요청 중 /kn-sound/cards/ 범위만 처리한다.
      Firebase(Auth·Firestore)·Google Fonts·jsDelivr 등 외부 요청과 다른 경로(홈·/card/·/member/)는 건드리지 않는다.
    버전: 배포 시점 기준 — 내용을 바꿔 배포할 때 날짜/문자를 올린다. */
-const CACHE_NAME = "artistcard-pwa-20261225a";
+const CACHE_NAME = "artistcard-pwa-20270101a";
 const CACHE_PREFIX = "artistcard-pwa-";
 const SCOPE = new URL("./", self.location.href).pathname; // /kn-sound/cards/
 const OFFLINE_FALLBACK_KEY = SCOPE + "index.html";

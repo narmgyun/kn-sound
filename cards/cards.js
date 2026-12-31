@@ -89,8 +89,12 @@ const COLOR_PRESETS = [
    --------------------------------------------------------------------------- */
 const PLAN_FREE = "free";
 const PLAN_PRO = "pro";
-const PRO_PRICE_MONTHLY = 3900;
-const PRO_PRICE_YEARLY = 39000;
+const PRO_PRICE_MONTHLY = 3;          // 개인 프로 월 $3
+const PRO_PRICE_YEARLY = 30;          // 개인 프로 연 $30 (2개월분 무료)
+const GROUP_PRICE_MONTHLY = 1.5;      // 커플·듀오·단체 1인당 월 $1.50 (동일 디자인 50% 할인)
+const GROUP_PRICE_YEARLY = 15;        // 커플·듀오·단체 1인당 연 $15
+const GROUP_MIN_SEATS = 2;            // 2인 이상
+const GROUP_MAX_SEATS = 100;
 const PRO_CONTACT_EMAIL = "narmgyun@naver.com";
 const ADMIN_EMAILS = ["narmgyun@gmail.com"];     // 관리자 — 항상 프로 전체 기능
 const PRO_APPROVED_EMAILS = [];                  // 프로 승인 계정 이메일 (소문자로 비교)
@@ -771,6 +775,100 @@ function renderBook(host) {
 /* ---------------------------------------------------------------------------
    QR modal · lightbox
    --------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------------
+   공개 자료 PDF 뷰어 오버레이 — PWA·인앱 브라우저에서도 ← 명함으로 돌아오기
+   · PDF 링크는 현재 화면 위 오버레이(iframe)로 연다. 외부 링크는 새 창(_blank).
+   · 브라우저/안드로이드 뒤로가기는 history.pushState로 연 항목을 닫아 명함으로 복귀.
+   --------------------------------------------------------------------------- */
+const pdfViewerState = { open: false, pushed: false, objectUrl: "", ignorePop: false };
+
+function isPdfUrl(url) {
+  const s = String(url || "").trim();
+  if (!s) return false;
+  if (/^data:application\/pdf/i.test(s)) return true;
+  try {
+    const u = new URL(s, location.href);
+    let p = u.pathname || "";
+    try { p = decodeURIComponent(p); } catch { /* ignore */ }
+    return /\.pdf$/i.test(p);
+  } catch {
+    return /\.pdf(?:[?#]|$)/i.test(s);
+  }
+}
+function pdfTitleFromUrl(url) {
+  try {
+    const u = new URL(url, location.href);
+    let p = u.pathname || "";
+    try { p = decodeURIComponent(p); } catch { /* ignore */ }
+    const base = p.split("/").pop() || "";
+    return base || hostOf(url);
+  } catch { return String(url || "PDF"); }
+}
+function dataUrlToBlobUrl(dataUrl) {
+  try {
+    const m = String(dataUrl).match(/^data:([^;,]+)?(;base64)?,([\s\S]*)$/);
+    if (!m) return "";
+    const mime = m[1] || "application/pdf";
+    let bytes;
+    if (m[2]) {
+      const bin = atob(m[3]);
+      bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    } else {
+      bytes = new TextEncoder().encode(decodeURIComponent(m[3]));
+    }
+    return URL.createObjectURL(new Blob([bytes], { type: mime }));
+  } catch { return ""; }
+}
+function openPdfViewer(url, title, opts) {
+  opts = opts || {};
+  const viewer = $("pdfViewer");
+  if (!viewer || !url) return;
+  let src = url;
+  if (/^data:/i.test(url)) {
+    if (pdfViewerState.objectUrl) { try { URL.revokeObjectURL(pdfViewerState.objectUrl); } catch { /* ignore */ } pdfViewerState.objectUrl = ""; }
+    const blobUrl = dataUrlToBlobUrl(url);
+    if (blobUrl) pdfViewerState.objectUrl = blobUrl;
+    src = blobUrl || url;
+  }
+  const label = title || pdfTitleFromUrl(url);
+  const titleEl = $("pdfViewerTitle"), newBtn = $("pdfViewerNew"), dlBtn = $("pdfViewerDownload"), frame = $("pdfViewerFrame");
+  if (titleEl) titleEl.textContent = label;
+  if (newBtn) newBtn.setAttribute("href", src);
+  if (dlBtn) {
+    dlBtn.setAttribute("href", src);
+    dlBtn.setAttribute("download", opts.downloadName || pdfTitleFromUrl(url) || "document.pdf");
+  }
+  if (frame) frame.setAttribute("src", src);
+  viewer.hidden = false;
+  document.body.classList.add("pdf-open");
+  if (!pdfViewerState.open) {
+    pdfViewerState.open = true;
+    try { history.pushState({ pdfViewer: true }, "", location.href); pdfViewerState.pushed = true; }
+    catch { pdfViewerState.pushed = false; }
+  }
+  const back = $("pdfViewerBack");
+  if (back) { try { back.focus({ preventScroll: true }); } catch { /* ignore */ } }
+}
+function closePdfViewer(fromPop) {
+  const viewer = $("pdfViewer");
+  if (!viewer || !pdfViewerState.open) return;
+  pdfViewerState.open = false;
+  viewer.hidden = true;
+  document.body.classList.remove("pdf-open");
+  const frame = $("pdfViewerFrame");
+  if (frame) frame.setAttribute("src", "about:blank");
+  if (pdfViewerState.objectUrl) { try { URL.revokeObjectURL(pdfViewerState.objectUrl); } catch { /* ignore */ } pdfViewerState.objectUrl = ""; }
+  if (!fromPop && pdfViewerState.pushed) {
+    pdfViewerState.pushed = false;
+    pdfViewerState.ignorePop = true;
+    try { history.back(); } catch { /* ignore */ }
+    setTimeout(() => { pdfViewerState.ignorePop = false; }, 800);
+  } else {
+    pdfViewerState.pushed = false;
+  }
+}
+
 function openQr(card) {
   const url = cardPublicUrl(card);
   $("qrName").textContent = (card.name || "") + (card.nameEn ? " · " + card.nameEn : "");
@@ -896,7 +994,7 @@ function updateHeader() {
    요금제 (Free / Pro) — 비교표 · 프로 신청 모달
    --------------------------------------------------------------------------- */
 function proPill(text) { return h("span", { class: "pro-pill", title: "프로 플랜 전용 기능" }, text || "PRO"); }
-function won(n) { return Number(n).toLocaleString("ko-KR") + "원"; }
+function usd(n) { const v = Number(n); if (!isFinite(v)) return "$0"; return "$" + (Number.isInteger(v) ? String(v) : v.toFixed(2)); }
 
 function showProNotice(text) {
   pendingProNotice = text || "";
@@ -980,11 +1078,12 @@ function buildPlanBox(context) {
   section.append(h("div", { class: "plan-head" },
     h("p", { class: "eyebrow" }, "Pricing · 요금제"),
     h("h2", { class: "plan-title" }, "아티스트 명함 요금제"),
-    h("p", { class: "plan-lead" }, "무료로 시작하고, 내 명함 이미지·커스텀 도안과 명함첩 무제한이 필요할 때 프로(Pro)로 업그레이드하세요.")));
+    h("p", { class: "plan-lead" }, "무료로 시작하고, 내 명함 이미지·커스텀 도안과 명함첩 무제한이 필요할 때 프로(Pro)로 업그레이드하세요. 2인 이상이 같은 디자인으로 함께 쓰면 1인당 50% 할인됩니다.")));
   section.append(planStatusLine());
 
   const freeFeatures = ["기본 테마 3종 (버건디 · 잉크 · 아이보리)", "명함첩 최대 20명 (No.1~20)", "외부 링크 3개", "하단 Powered by 아티스트 명함 표시"];
   const proFeatures = ["내 명함 이미지(앞·뒤) · 커스텀 색상 · 폰트 · 로고", "명함첩 무제한 (No.1~1,000+)", "외부 링크 12개 + PDF 첨부", "하단 Powered by 표시 제거"];
+  const groupFeatures = ["개인 프로 기능 전부 포함", "2인 이상 동일 디자인 적용 시 1인당 50% 할인", "대표자 1인이 전원 일괄 결제", "2인 합계 월 $3 · 연 $30 (1+1 효과)", "10인 팀 월 $15 · 연 $150"];
 
   const freeBtn = (() => {
     if (state.user && pro) return h("button", { class: "btn btn--ghost btn--wide", type: "button", disabled: true }, "프로 플랜에 포함");
@@ -993,24 +1092,36 @@ function buildPlanBox(context) {
   })();
   const proBtn = pro
     ? h("button", { class: "btn btn--brass btn--wide", type: "button", id: "planProApply", disabled: true }, "프로 사용 중")
-    : h("button", { class: "btn btn--brass btn--wide", type: "button", id: "planProApply", onclick: () => openPlanModal() }, "프로 신청하기");
+    : h("button", { class: "btn btn--brass btn--wide", type: "button", id: "planProApply", onclick: () => openPlanModal(null, "personal") }, "개인 프로 신청하기");
+  const groupBtn = pro
+    ? h("button", { class: "btn btn--brass btn--wide", type: "button", id: "planGroupApply", disabled: true }, "프로 사용 중")
+    : h("button", { class: "btn btn--brass btn--wide", type: "button", id: "planGroupApply", onclick: () => openPlanModal(null, "group") }, "커플·듀오·단체 신청하기");
 
   section.append(h("div", { class: "plan-cards" },
     h("article", { class: "plan-card plan-card--free" },
       h("p", { class: "plan-card-label" }, "무료", h("span", null, "Free")),
-      h("p", { class: "plan-price" }, "0원"),
+      h("p", { class: "plan-price" }, "$0"),
       h("p", { class: "plan-price-sub" }, "평생 무료"),
       h("ul", { class: "plan-list" }, freeFeatures.map(t => h("li", null, t))),
       freeBtn),
     h("article", { class: "plan-card plan-card--pro" },
-      h("p", { class: "plan-card-label" }, "프로", h("span", null, "Pro"), proPill()),
-      h("p", { class: "plan-price" }, "월 3,900원"),
-      h("p", { class: "plan-price-sub" }, "연 39,000원 (월간 12개월 대비 7,800원 절약)"),
+      h("p", { class: "plan-card-label" }, "개인 프로", h("span", null, "Personal Pro"), proPill()),
+      h("p", { class: "plan-price" }, "월 $3"),
+      h("p", { class: "plan-price-sub" }, "연 $30 (2개월분 무료) · 원화 약 3,900원대"),
       h("ul", { class: "plan-list" }, proFeatures.map(t => h("li", null, t))),
-      proBtn)));
+      proBtn),
+    h("article", { class: "plan-card plan-card--group" },
+      h("p", { class: "plan-card-label" }, "커플·듀오·단체", h("span", null, "Duo · Group"), h("span", { class: "group-pill" }, "50%")),
+      h("p", { class: "plan-price" }, "1인당 월 $1.50"),
+      h("p", { class: "plan-price-sub" }, "1인당 연 $15 · 원화 약 1,950원대"),
+      h("ul", { class: "plan-list" }, groupFeatures.map(t => h("li", null, t))),
+      groupBtn)));
+
+  section.append(h("p", { class: "plan-group-note" },
+    h("b", null, "커플·듀오·단체 50% 할인"), " — 2인 이상이 같은 디자인(동일 도안)으로 함께 쓰면 1인당 요금이 절반이 됩니다. 조건은 동일 디자인 적용과 대표자 1인의 일괄 결제이며, 신청 모달에서 인원수를 넣으면 합계가 자동 계산됩니다."));
 
   const rows = [
-    ["가격", ["0원", null], ["월 3,900원", "연 39,000원"]],
+    ["가격", ["$0", "평생 무료"], ["개인 월 $3 · 연 $30", "2인 이상 1인당 월 $1.50 · 연 $15 (동일 디자인 50%)"]],
     ["도안", ["기본 테마 3종", "버건디 · 잉크 · 아이보리"], ["내 명함 이미지(앞·뒤) · 커스텀 색상 · 폰트 · 로고", null]],
     ["명함첩", ["최대 20명 (No.1~20)", null], ["무제한 (No.1~1,000+)", null]],
     ["하단 표시", ["Powered by 아티스트 명함", null], ["표시 제거", null]],
@@ -1026,6 +1137,7 @@ function buildPlanBox(context) {
       h("tbody", null, rows.map(r => h("tr", null,
         h("th", { scope: "row" }, r[0]), cell(r[1]), cell(r[2])))))));
 
+  section.append(h("p", { class: "plan-fx-note", id: "planFxNote" }, "표시 금액은 미국 달러(USD) 기준입니다 · 원화 약 3,900원대(2인 이상 1인당 약 1,950원대) 수준으로 환율에 따라 달라집니다."));
   section.append(h("p", { class: "plan-beta", id: "planBetaNotice" }, PLAN_NOTICE_TEXT));
   section.append(h("p", { class: "plan-foot" }, "문의 · 신청: ", h("a", { href: "mailto:" + PRO_CONTACT_EMAIL }, PRO_CONTACT_EMAIL),
     " · 관리자 계정과 샘플 명함은 모든 기능을 제한 없이 사용합니다."));
@@ -1036,17 +1148,58 @@ function selectedPlanBill() {
   const el = document.querySelector('input[name="planBill"]:checked');
   return el && el.value === "yearly" ? "yearly" : "monthly";
 }
-function planApplication() {
+function selectedPlanKind() {
+  const el = document.querySelector('input[name="planKind"]:checked');
+  return el && el.value === "group" ? "group" : "personal";
+}
+function parseIntSeats() {
+  const el = $("pmSeats");
+  const raw = el ? parseInt(el.value, 10) : NaN;
+  if (!isFinite(raw)) return GROUP_MIN_SEATS;
+  return Math.min(GROUP_MAX_SEATS, Math.max(GROUP_MIN_SEATS, raw));
+}
+function planQuote() {
   const bill = selectedPlanBill();
+  const kind = selectedPlanKind();
+  const yearly = bill === "yearly";
+  const isGroup = kind === "group";
+  const seats = isGroup ? parseIntSeats() : 1;
+  const perPerson = isGroup
+    ? (yearly ? GROUP_PRICE_YEARLY : GROUP_PRICE_MONTHLY)
+    : (yearly ? PRO_PRICE_YEARLY : PRO_PRICE_MONTHLY);
+  const total = Math.round(perPerson * seats * 100) / 100;
+  const per = yearly ? "연" : "월";
+  return {
+    bill, kind, isGroup, yearly, seats, perPerson, total,
+    cycle: yearly ? "연간" : "월간",
+    kindLabel: isGroup ? "커플·듀오·단체" : "개인 프로",
+    kindLabelEn: isGroup ? "Duo · Group" : "Personal Pro",
+    perPersonText: per + " " + usd(perPerson),
+    totalText: per + " " + usd(total),
+    saving: yearly ? "2개월분 무료" : ""
+  };
+}
+function planApplication() {
+  const q = planQuote();
   const val = id => { const el = $(id); return el ? el.value.trim() : ""; };
   const name = val("pmName"), email = val("pmEmail"), cardId = val("pmCard");
-  const cycle = bill === "yearly" ? "연간" : "월간";
-  const price = bill === "yearly" ? "연 " + won(PRO_PRICE_YEARLY) : "월 " + won(PRO_PRICE_MONTHLY);
-  const subject = "[아티스트 명함] 프로 신청 — " + cycle + " (" + price + ")" + (name ? " · " + name : "");
-  const body = [
-    "안녕하세요. 아티스트 명함 프로(Pro) 플랜을 신청합니다.",
+  const price = q.isGroup ? "1인당 " + q.perPersonText + " · 합계 " + q.totalText : q.perPersonText;
+  const subject = "[아티스트 명함] 프로 신청 — " + q.kindLabel + " · " + (q.isGroup ? q.seats + "인 · " : "") + q.cycle + " (" + price + ")" + (name ? " · " + name : "");
+  const lines = [
+    "안녕하세요. 아티스트 명함 " + q.kindLabel + " 플랜을 신청합니다.",
     "",
-    "· 플랜: 프로(Pro) — " + cycle + " (" + price + ")",
+    "· 플랜: " + q.kindLabel + " (" + q.kindLabelEn + ")" + (q.isGroup ? " — 2인 이상 · 동일 디자인 50% 할인" : "") + " · " + q.cycle
+  ];
+  if (q.isGroup) {
+    lines.push(
+      "· 인원수: " + q.seats + "인 (동일 디자인 적용 · 대표자 1인 일괄 결제)",
+      "· 1인당 금액: " + q.perPersonText,
+      "· 합계 금액: " + q.totalText + " (" + q.seats + "인 × " + usd(q.perPerson) + ")" + (q.yearly ? " · " + q.saving : "")
+    );
+  } else {
+    lines.push("· 금액: " + q.perPersonText + (q.yearly ? " (" + q.saving + ")" : " (연간 결제 시 연 " + usd(PRO_PRICE_YEARLY) + " · " + "2개월분 무료" + ")"));
+  }
+  lines.push(
     "· 신청자 이름: " + (name || "(미입력)"),
     "· 이메일: " + (email || "(미입력)"),
     "· 명함 ID · 주소: " + (cardId || "(미입력)"),
@@ -1054,18 +1207,35 @@ function planApplication() {
     "",
     "입금 안내를 회신해 주시면 확인 후 입금하겠습니다.",
     "감사합니다."
-  ].join("\n");
-  return { bill, cycle, price, subject, body, mailto: "mailto:" + PRO_CONTACT_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body) };
+  );
+  const body = lines.join("\n");
+  return { bill: q.bill, kind: q.kind, quote: q, cycle: q.cycle, price, subject, body, mailto: "mailto:" + PRO_CONTACT_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body) };
 }
 function syncPlanModal() {
+  const q = planQuote();
   const app2 = planApplication();
-  document.querySelectorAll(".bill-opt").forEach(o => o.classList.toggle("is-on", o.dataset.bill === app2.bill));
+  document.querySelectorAll(".kind-opt").forEach(o => o.classList.toggle("is-on", o.dataset.kind === q.kind));
+  document.querySelectorAll(".bill-opt").forEach(o => o.classList.toggle("is-on", o.dataset.bill === q.bill));
+  const seatsField = $("pmSeatsField"), seatsHint = $("pmSeatsHint"), seatsInput = $("pmSeats");
+  if (seatsField) seatsField.hidden = !q.isGroup;
+  if (seatsHint) seatsHint.hidden = !q.isGroup;
+  if (seatsInput) {
+    const raw = parseInt(seatsInput.value, 10);
+    seatsInput.classList.toggle("is-invalid", q.isGroup && !(raw >= GROUP_MIN_SEATS && raw <= GROUP_MAX_SEATS));
+  }
+  const bm = $("pmBillMonthly"), by = $("pmBillYearly");
+  if (bm) bm.textContent = q.isGroup ? "1인당 월 " + usd(GROUP_PRICE_MONTHLY) : "월 " + usd(PRO_PRICE_MONTHLY);
+  if (by) by.textContent = q.isGroup ? "1인당 연 " + usd(GROUP_PRICE_YEARLY) : "연 " + usd(PRO_PRICE_YEARLY);
   const mail = $("pmMail");
   if (mail) mail.setAttribute("href", app2.mailto);
   const sum = $("pmSummary");
-  if (sum) sum.textContent = "선택한 플랜: 프로 " + app2.cycle + " · " + app2.price + (app2.bill === "yearly" ? " (2개월분 절약)" : "");
+  if (sum) {
+    sum.textContent = q.isGroup
+      ? "선택한 플랜: 커플·듀오·단체 · " + q.cycle + " · " + q.seats + "인 · 1인당 " + q.perPersonText + " → 합계 " + q.totalText + (q.yearly ? " (" + q.saving + ")" : "")
+      : "선택한 플랜: 개인 프로 · " + q.cycle + " · " + q.perPersonText + (q.yearly ? " (" + q.saving + ")" : "");
+  }
 }
-function openPlanModal(bill) {
+function openPlanModal(bill, kind) {
   const modal = $("planModal");
   if (!modal) return;
   const me = state.user;
@@ -1074,6 +1244,11 @@ function openPlanModal(bill) {
   if (nm) nm.value = (me && ((me.displayName || "").trim() || (card && card.name) || "")) || (card && card.name) || "";
   if (em) em.value = (me && me.email) || (card && card.email) || "";
   if (ci) ci.value = card ? publicIdOf(card) : "";
+  if (kind) {
+    const k = kind === "group" ? "group" : "personal";
+    document.querySelectorAll('input[name="planKind"]').forEach(r => { r.checked = r.value === k; });
+    if (k === "group") { const seat = $("pmSeats"); if (seat) seat.value = String(GROUP_MIN_SEATS); }
+  }
   if (bill) {
     document.querySelectorAll('input[name="planBill"]').forEach(r => { r.checked = r.value === (bill === "yearly" ? "yearly" : "monthly"); });
   }
@@ -1331,28 +1506,41 @@ function buildCard(card, mode, opts) {
   actions.append(saveBtn, copyBtn, qrBtn);
   body.append(actions);
 
-  /* Public materials: attached PDF + external links */
+  /* Public materials: attached PDF + links (PDF → 인앱 뷰어, 외부 링크 → 새 창) */
   const links = Array.isArray(card.links) ? card.links.filter(l => l && safeUrl(l.url)) : [];
   const pdf = (card.pdf && card.pdf.data) ? card.pdf : null;
   if (links.length || pdf) {
     const rows = h("div", { class: "brows" });
     if (pdf) {
-      rows.append(h("a", { class: "brow", href: pdf.data, download: pdf.name || "attachment.pdf", title: "PDF 다운로드" },
+      const pdfName = pdf.name || "attachment.pdf";
+      rows.append(h("a", { class: "brow brow--pdf", href: pdf.data, title: "앱에서 PDF 보기",
+        onclick: e => { e.preventDefault(); openPdfViewer(pdf.data, "첨부 PDF · " + pdfName, { downloadName: pdfName }); } },
         h("span", { class: "brow-main" },
-          h("span", { class: "brow-title" }, "첨부 PDF · " + (pdf.name || "PDF")),
-          h("span", { class: "brow-meta" }, "PDF · " + fmtBytes(pdf.size) + " · 다운로드")),
-        h("span", { class: "brow-arrow", "aria-hidden": "true" }, "↓")));
+          h("span", { class: "brow-title" }, "첨부 PDF · " + pdfName),
+          h("span", { class: "brow-meta" }, "PDF · " + fmtBytes(pdf.size) + " · 앱에서 보기")),
+        h("span", { class: "brow-arrow", "aria-hidden": "true" }, "›")));
     }
     links.forEach(l => {
       const url = safeUrl(l.url);
-      rows.append(h("a", { class: "brow", href: url, target: "_blank", rel: "noopener noreferrer" },
-        h("span", { class: "brow-main" },
-          h("span", { class: "brow-title" }, l.label || hostOf(url)),
-          h("span", { class: "brow-meta" }, hostOf(url))),
-        h("span", { class: "brow-arrow", "aria-hidden": "true" }, "↗")));
+      const title = l.label || hostOf(url);
+      if (isPdfUrl(url)) {
+        rows.append(h("a", { class: "brow brow--pdf", href: url, title: "앱에서 PDF 보기",
+          onclick: e => { e.preventDefault(); openPdfViewer(url, title, { downloadName: pdfTitleFromUrl(url) }); } },
+          h("span", { class: "brow-main" },
+            h("span", { class: "brow-title" }, title),
+            h("span", { class: "brow-meta" }, "PDF · 앱에서 보기 · " + hostOf(url))),
+          h("span", { class: "brow-arrow", "aria-hidden": "true" }, "›")));
+      } else {
+        rows.append(h("a", { class: "brow brow--ext", href: url, target: "_blank", rel: "noopener noreferrer", title: "새 창에서 열기" },
+          h("span", { class: "brow-main" },
+            h("span", { class: "brow-title" }, title),
+            h("span", { class: "brow-meta" }, "외부 링크 · " + hostOf(url))),
+          h("span", { class: "brow-arrow", "aria-hidden": "true" }, "↗")));
+      }
     });
     body.append(h("section", { class: "bsec" },
       h("p", { class: "bsec-label" }, "공개 자료"),
+      h("p", { class: "bsec-hint" }, "PDF는 이 화면에서 바로 보고, 인스타그램·유튜브 같은 외부 링크(↗)는 새 창에서 열립니다."),
       rows));
   }
 
@@ -1424,7 +1612,31 @@ function showAuth(opts) {
   showView("auth");
   $("authLead").textContent = opts.lead || "명함을 만들고 관리하려면 로그인해 주세요.";
   setAuthTab(opts.tab || "login");
+  updateStandaloneAuthNotice();
   window.scrollTo({ top: 0 });
+}
+
+/* 홈 화면 앱(iOS standalone)에서는 Apple 정책·ITP 때문에 Google 로그인(popup·redirect)이 막힌다.
+   로그인 화면에 이메일 로그인·Safari 열기 안내를 띄운다. */
+const GOOGLE_BLOCKED_MSG = "Google 로그인이 차단되었습니다. 이메일 로그인을 이용해 주세요.";
+function standaloneAuthGuide() {
+  return isStandaloneMode() ? " 홈 화면 앱에서는 Safari에서 열어 Google 로그인해 주세요." : "";
+}
+function updateStandaloneAuthNotice() {
+  const box = $("authStandalone");
+  if (!box) return;
+  const standalone = isStandaloneMode();
+  box.hidden = !standalone;
+  if (!standalone) return;
+  const url = location.href;
+  const openBtn = $("authOpenSafari");
+  if (openBtn) {
+    // iOS 홈 화면 앱에서는 x-safari-https:// 로 Safari를 열 수 있다. 그 외에는 새 창으로 같은 주소를 연다.
+    if (isIOS()) openBtn.setAttribute("href", "x-safari-" + url);
+    else { openBtn.setAttribute("href", url); openBtn.setAttribute("target", "_blank"); openBtn.setAttribute("rel", "noopener noreferrer"); }
+  }
+  const copyBtn = $("authCopyUrl");
+  if (copyBtn) copyBtn.onclick = () => copyText(url, ok => say(ok ? "주소를 복사했습니다 · Safari에 붙여넣어 열어 주세요" : "주소를 복사하지 못했습니다"));
 }
 
 function authBack() {
@@ -1473,17 +1685,21 @@ async function handleGoogle() {
   provider.setCustomParameters({ prompt: "select_account" });
   // GitHub Pages의 authDomain(firebaseapp.com)은 앱 도메인과 달라 redirect 는 최신 브라우저의
   // 3rd-party storage 차단 때문에 실패한다. popup 우선, 막힌 경우에만 redirect.
+  // 다만 홈 화면 앱(standalone)에서는 둘 다 막히므로 안내만 띄운다.
+  const blocked = GOOGLE_BLOCKED_MSG + standaloneAuthGuide();
   try {
     await signInWithPopup(auth, provider);
   } catch (err) {
     const code = err && err.code;
-    if (code === "auth/cancelled-popup-request" || code === "auth/popup-closed-by-user" || code === "auth/user-cancelled") return;
     if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-      try { await signInWithRedirect(auth, provider); }
-      catch (e2) { showAuthMsg(authErrorText(e2)); }
+      if (!isStandaloneMode()) {
+        try { await signInWithRedirect(auth, provider); return; }
+        catch (e2) { /* 아래 공통 안내 */ }
+      }
+      showAuthMsg(blocked);
       return;
     }
-    showAuthMsg(authErrorText(err));
+    showAuthMsg(blocked);
   }
 }
 
@@ -1622,6 +1838,19 @@ function setDashTab(tab) {
   else renderInbox();
 }
 
+/* 명함 도안 → 명함 수정 순서: 버튼에 맞는 편집 구역으로 바로 이동 */
+function openEditorAt(where) {
+  state.editing = true;
+  renderDashCard();
+  const target = where === "design" ? "edSecDesign" : "edSecBasic";
+  requestAnimationFrame(() => {
+    const el = $(target);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 72;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    try { el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); } catch { /* ignore */ }
+  });
+}
 function renderDashCard() {
   const host = $("dashCardPanel");
   if (!host) return;
@@ -1637,7 +1866,8 @@ function renderDashCard() {
       h("p", { class: "dp-sub" }, "문자·메일·공유로 바로 보내거나, 아래 공개 주소를 전달하세요.")),
     h("div", { class: "dp-actions" },
       h("button", { class: "btn btn--ghost btn--sm", type: "button", onclick: () => goPublic(publicIdOf(card)) }, "공개 페이지 보기"),
-      h("button", { class: "btn btn--brass btn--sm", type: "button", onclick: () => { state.editing = true; renderDashCard(); window.scrollTo({ top: 0, behavior: "smooth" }); } }, "명함 수정"))));
+      h("button", { class: "btn btn--brass btn--sm", type: "button", id: "dashEditDesign", onclick: () => openEditorAt("design") }, "명함 도안"),
+      h("button", { class: "btn btn--ghost btn--sm", type: "button", id: "dashEditBasic", onclick: () => openEditorAt("basic") }, "명함 수정"))));
 
   const grid = h("div", { class: "dash-grid" });
   grid.append(buildSharePanel(card));
@@ -1806,8 +2036,8 @@ function renderEditor(host) {
     h("div", null,
       h("h2", { class: "dp-title" }, isNew ? "내 명함 만들기" : "명함 수정"),
       h("p", { class: "dp-sub" }, isNew
-        ? "기본 정보를 입력하고 「명함 만들기」를 누르면 고유 주소가 발급됩니다."
-        : "내용을 고치고 저장하면 공개 명함에 바로 반영됩니다.")),
+        ? "먼저 명함 도안을 고른 뒤 기본 정보를 입력하고 「명함 만들기」를 누르면 고유 주소가 발급됩니다."
+        : "명함 도안을 먼저 고르고 기본 정보를 고친 뒤 저장하면 공개 명함에 바로 반영됩니다.")),
     !isNew ? h("div", { class: "dp-actions" },
       h("button", { class: "btn btn--ghost btn--sm", type: "button", onclick: () => { state.editing = false; renderDashCard(); } }, "취소")) : null));
 
@@ -1828,9 +2058,9 @@ function renderEditor(host) {
     h("button", { class: "btn btn--brass btn--sm", type: "button", onclick: () => openPlanModal() }, "프로 신청하기"));
   main.append(planLine, proNotice);
 
-  /* 1. 기본 정보 */
-  const sec1 = h("section", { class: "ed-section" },
-    h("p", { class: "ed-title" }, "기본 정보"),
+  /* 2. 기본 정보 (명함 도안 다음에 배치) */
+  const sec1 = h("section", { class: "ed-section", id: "edSecBasic" },
+    h("p", { class: "ed-title" }, "기본 정보", h("span", null, "이름 · 직함 · 연락처 · 소개")),
     h("div", { class: "ed-grid ed-grid--2" },
       inputField("이름 (국문)", h("input", { id: "cfName", type: "text", maxlength: "30", placeholder: "홍길동", value: card.name || me.displayName || "", autocomplete: "name" }), "", true),
       inputField("영문 이름", h("input", { id: "cfNameEn", type: "text", maxlength: "60", placeholder: "Gildong Hong", value: card.nameEn || "" })),
@@ -1841,9 +2071,8 @@ function renderEditor(host) {
       inputField("이메일", h("input", { id: "cfEmail", type: "email", maxlength: "120", placeholder: "you@example.com", value: card.email || me.email || "", autocomplete: "email" })),
       inputField("한 줄 소개", h("textarea", { id: "cfTagline", maxlength: "200", rows: "2", placeholder: "나를 한 문장으로 소개해 주세요." }))));
   sec1.querySelector("#cfTagline").value = card.tagline || "";
-  main.append(sec1);
 
-  /* 2. 명함 도안 — 모드 A(내 명함 이미지) · 모드 B(직접 디자인: 프리셋 + 색상 + 폰트 + 로고) */
+  /* 1. 명함 도안 — 모드 A(내 명함 이미지) · 모드 B(직접 디자인: 프리셋 + 색상 + 폰트 + 로고) */
   const modePicker = h("div", { class: "mode-picker", role: "radiogroup", "aria-label": "명함 도안 방식" });
   CARD_MODES.forEach(m => {
     const radio = h("input", { type: "radio", name: "cfMode", value: m.id });
@@ -2020,9 +2249,10 @@ function renderEditor(host) {
     refreshEditorPreview();
   }
 
-  main.append(h("section", { class: "ed-section" },
-    h("p", { class: "ed-title" }, "명함 도안", h("span", null, "내 명함 이미지 또는 색상 · 폰트 · 로고 직접 선택")),
+  main.append(h("section", { class: "ed-section", id: "edSecDesign" },
+    h("p", { class: "ed-title" }, "명함 도안", h("span", null, "1 · 내 명함 이미지 또는 색상 · 폰트 · 로고 직접 선택")),
     modePicker, designPanel, imagePanel));
+  main.append(sec1);
 
   /* 3. CV · 포트폴리오 */
   const cvField = h("div", { class: "field" },
@@ -3059,6 +3289,16 @@ function bindStatic() {
   $("planModalClose").addEventListener("click", closePlanModal);
   $("planModalDone").addEventListener("click", closePlanModal);
   document.querySelectorAll('input[name="planBill"]').forEach(r => r.addEventListener("change", syncPlanModal));
+  document.querySelectorAll('input[name="planKind"]').forEach(r => r.addEventListener("change", syncPlanModal));
+  const seatsInput = $("pmSeats");
+  if (seatsInput) {
+    seatsInput.addEventListener("input", syncPlanModal);
+    seatsInput.addEventListener("change", () => {
+      const raw = parseInt(seatsInput.value, 10);
+      seatsInput.value = String(!isFinite(raw) ? GROUP_MIN_SEATS : Math.min(GROUP_MAX_SEATS, Math.max(GROUP_MIN_SEATS, raw)));
+      syncPlanModal();
+    });
+  }
   ["pmName", "pmEmail", "pmCard"].forEach(id => { const el = $(id); if (el) el.addEventListener("input", syncPlanModal); });
   $("pmCopy").addEventListener("click", () => {
     const app = planApplication();
@@ -3066,8 +3306,11 @@ function bindStatic() {
   });
   $("lightboxClose").addEventListener("click", closeLightbox);
   $("lightbox").addEventListener("click", e => { if (e.target === $("lightbox")) closeLightbox(); });
+  $("pdfViewerBack").addEventListener("click", () => closePdfViewer(false));
+  $("pdfViewer").addEventListener("click", e => { if (e.target === $("pdfViewer")) closePdfViewer(false); });
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
+    if (pdfViewerState.open) { closePdfViewer(false); return; }
     if (!$("qrModal").hidden) closeQr();
     if (!$("planModal").hidden) closePlanModal();
     if (!$("lightbox").hidden) closeLightbox();
@@ -3086,6 +3329,8 @@ function init() {
   state.publicId = params.get("id") || null;
 
   window.addEventListener("popstate", () => {
+    if (pdfViewerState.open) { closePdfViewer(true); return; }
+    if (pdfViewerState.ignorePop) { pdfViewerState.ignorePop = false; return; }
     const p = new URLSearchParams(location.search);
     const id = p.get("id") || null;
     state.publicId = id;

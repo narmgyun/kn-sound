@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+KR:wght@400;600;700&family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="cards.css?v=20261225c">
+<link rel="stylesheet" href="cards.css?v=20270101a">
 </head>
 <body class="cards-page">
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -144,6 +144,15 @@
         </form>
 
         <p class="form-msg" id="authMsg" role="alert" hidden></p>
+
+        <div class="auth-standalone" id="authStandalone" hidden role="note">
+          <p class="auth-standalone-title">홈 화면 앱 로그인 안내</p>
+          <p class="auth-standalone-text">홈 화면 앱에서는 아이폰 정책상 Google 로그인이 막힐 수 있어요. 아래 이메일 로그인을 사용하시거나, Safari 브라우저에서 열어 Google 로그인해 주세요.</p>
+          <div class="auth-standalone-acts">
+            <a class="btn btn--ghost btn--sm" id="authOpenSafari" href="./">Safari에서 열기</a>
+            <button type="button" class="btn btn--ghost btn--sm" id="authCopyUrl">주소 복사</button>
+          </div>
+        </div>
 
         <div class="auth-divider"><span>또는</span></div>
         <button type="button" id="googleBtn" class="btn btn--google">Google 계정으로 계속하기</button>
@@ -273,18 +282,35 @@
     <p class="modal-label" id="planModalTitle">프로 신청 · Pro</p>
     <p class="plan-modal-lead">아티스트 명함 프로(Pro) — 내 명함 이미지 · 커스텀 색상·폰트·로고 · 명함첩 무제한 · Powered by 표시 제거</p>
 
+    <div class="plan-kind" role="radiogroup" aria-label="플랜 종류">
+      <label class="kind-opt is-on" data-kind="personal">
+        <input type="radio" name="planKind" value="personal" checked>
+        <span class="kind-name">개인 프로 <em>Personal Pro · 1인 · 월 $3 / 연 $30</em></span>
+      </label>
+      <label class="kind-opt" data-kind="group">
+        <input type="radio" name="planKind" value="group">
+        <span class="kind-name">커플·듀오·단체 <em>2인 이상 · 동일 디자인 50% 할인 · 1인당 월 $1.50 / 연 $15</em></span>
+      </label>
+    </div>
+
+    <label class="plan-field plan-seats" id="pmSeatsField" hidden><span>인원수 (2인 이상 · 최대 100인)</span>
+      <input id="pmSeats" type="number" min="2" max="100" step="1" inputmode="numeric" value="2">
+    </label>
+    <p class="plan-seats-hint" id="pmSeatsHint" hidden>같은 디자인(동일 도안)으로 사용하는 인원수입니다. 대표자 1인이 전원 분을 일괄 결제합니다.</p>
+
     <div class="plan-bill" role="radiogroup" aria-label="결제 주기">
       <label class="bill-opt" data-bill="monthly">
         <input type="radio" name="planBill" value="monthly" checked>
         <span class="bill-name">월간</span>
-        <span class="bill-price">월 3,900원</span>
+        <span class="bill-price" id="pmBillMonthly">월 $3</span>
       </label>
       <label class="bill-opt" data-bill="yearly">
         <input type="radio" name="planBill" value="yearly">
-        <span class="bill-name">연간 <em>2개월분 절약</em></span>
-        <span class="bill-price">연 39,000원</span>
+        <span class="bill-name">연간 <em>2개월분 무료</em></span>
+        <span class="bill-price" id="pmBillYearly">연 $30</span>
       </label>
     </div>
+    <p class="plan-fx-note plan-fx-note--modal">미국 달러(USD) 기준 · 원화 약 3,900원대(2인 이상 1인당 약 1,950원대) 수준으로 환율에 따라 달라집니다.</p>
 
     <div class="plan-modal-fields">
       <label class="plan-field"><span>신청자 이름</span><input id="pmName" type="text" maxlength="40" placeholder="홍길동" autocomplete="name"></label>
@@ -301,6 +327,22 @@
     </div>
     <p class="field-hint">메일 앱이 열리지 않으면 「신청 정보 복사」로 내용을 복사해 <b>narmgyun@naver.com</b>으로 보내 주세요. 입금 안내는 신청하신 이메일로 개별 회신드립니다.</p>
     <button class="modal-close" type="button" id="planModalDone">닫기</button>
+  </div>
+</div>
+
+<!-- 공개 자료 PDF 뷰어 오버레이 -->
+<div class="pdf-viewer" id="pdfViewer" hidden role="dialog" aria-modal="true" aria-labelledby="pdfViewerTitle">
+  <div class="pdf-viewer-inner">
+    <div class="pdf-viewer-bar">
+      <button type="button" class="pdf-viewer-back" id="pdfViewerBack">← 명함으로</button>
+      <p class="pdf-viewer-title" id="pdfViewerTitle">공개 자료</p>
+      <div class="pdf-viewer-acts">
+        <a class="pdf-viewer-btn" id="pdfViewerNew" href="#" target="_blank" rel="noopener noreferrer">새 창</a>
+        <a class="pdf-viewer-btn" id="pdfViewerDownload" href="#" download>다운로드</a>
+      </div>
+    </div>
+    <p class="pdf-viewer-note">PDF가 보이지 않거나 일부만 보이면 위의 <b>새 창</b> 또는 <b>다운로드</b>를 눌러 주세요. <b>← 명함으로</b> 또는 뒤로가기로 보던 명함에 그대로 돌아갑니다.</p>
+    <div class="pdf-viewer-frame"><iframe id="pdfViewerFrame" src="about:blank" title="공개 자료 PDF"></iframe></div>
   </div>
 </div>
 
@@ -385,6 +427,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script type="module" src="cards.js?v=20261225f"></script>
+<script type="module" src="cards.js?v=20270101a"></script>
 </body>
 </html>

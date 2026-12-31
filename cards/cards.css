@@ -379,6 +379,17 @@ button,input,textarea,select{ font:inherit; color:inherit; }
 .auth-divider::after{ right:0; }
 
 .auth-note{ margin-top:14px; font-size:11px; line-height:1.6; color:var(--muted-soft); }
+.auth-standalone{
+  margin-top:14px; padding:12px 14px;
+  border:1px solid rgba(212,176,106,.6); border-radius:3px;
+  background:linear-gradient(180deg, rgba(75,27,31,.5) 0%, rgba(42,13,16,.55) 100%);
+  text-align:left;
+}
+.auth-standalone-title{ font-size:12px; font-weight:700; letter-spacing:.04em; color:var(--gold-bright); }
+.auth-standalone-text{ margin-top:5px; font-size:12px; line-height:1.65; color:rgba(242,239,232,.9); }
+.auth-standalone-acts{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.auth-standalone-acts .btn{ flex:1 1 120px; min-height:42px; border-color:rgba(212,176,106,.55); color:var(--gold-bright); }
+.auth-standalone-acts .btn:hover{ background:rgba(212,176,106,.14); border-color:rgba(212,176,106,.8); color:var(--gold-bright); }
 
 .form-msg{
   margin-top:12px; padding:10px 12px;
@@ -1559,7 +1570,7 @@ a.brow:hover .brow-arrow{ transform:translateX(2px); }
   background:linear-gradient(180deg, rgba(75,27,31,.36) 0%, rgba(20,16,17,.5) 100%);
 }
 .plan-card-label{
-  display:flex; align-items:center; gap:8px;
+  display:flex; align-items:center; gap:6px 8px; flex-wrap:wrap;
   font-size:10px; font-weight:600; letter-spacing:.24em; text-transform:uppercase; color:var(--gold);
 }
 .plan-card-label span{ font-family:var(--display); font-size:15px; font-style:italic; letter-spacing:.04em; color:var(--gold-bright); }
@@ -1596,9 +1607,43 @@ a.brow:hover .brow-arrow{ transform:translateX(2px); }
 }
 .plan-foot{ text-align:center; font-size:11.5px; line-height:1.6; color:var(--muted-soft); }
 .plan-foot a{ color:var(--gold); }
+.plan-card--group{
+  border-color:rgba(212,176,106,.4);
+  background:linear-gradient(180deg, rgba(58,42,22,.34) 0%, rgba(20,16,17,.5) 100%);
+}
+.plan-card-label .group-pill{
+  margin-left:auto; padding:2px 6px;
+  border:1px solid rgba(212,176,106,.66); border-radius:999px;
+  background:rgba(212,176,106,.16); color:var(--gold-bright);
+  font-family:var(--sans); font-size:9px; font-weight:700; letter-spacing:.08em;
+  line-height:1.25; white-space:nowrap;
+}
+.plan-card--group .plan-price{ font-size:26px; }
+.plan-group-note{
+  padding:11px 14px; border:1px solid rgba(212,176,106,.4); border-radius:2px;
+  background:rgba(75,27,31,.22); font-size:12px; line-height:1.65; color:rgba(242,239,232,.86);
+  text-align:center;
+}
+.plan-group-note b{ color:var(--gold-bright); font-weight:600; }
+.plan-fx-note{ text-align:center; font-size:11px; line-height:1.6; color:var(--muted-soft); }
 @media (min-width:720px){
-  .plan-cards{ grid-template-columns:1fr 1fr; }
+  .plan-cards{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
   .plan-title{ font-size:32px; }
+  .plan-card{ padding:18px 13px 16px; }
+  .plan-price{ font-size:27px; }
+  .plan-card--group .plan-price{ font-size:21px; }
+  .plan-card-label{ font-size:9px; letter-spacing:.16em; }
+  .plan-card-label span{ font-size:13px; }
+  .plan-list li{ font-size:11.5px; }
+}
+@media (min-width:1000px){
+  .plan-cards{ gap:12px; }
+  .plan-card{ padding:20px 18px 18px; }
+  .plan-price{ font-size:32px; }
+  .plan-card--group .plan-price{ font-size:25px; }
+  .plan-card-label{ font-size:10px; letter-spacing:.24em; }
+  .plan-card-label span{ font-size:15px; }
+  .plan-list li{ font-size:12.5px; }
 }
 
 /* ---------- 프로 안내 (편집기 · 명함첩) ---------------------------------- */
@@ -1648,7 +1693,20 @@ a.brow:hover .brow-arrow{ transform:translateX(2px); }
 }
 .plan-modal-x:hover{ color:var(--burgundy); }
 .plan-modal-lead{ margin-top:6px; font-size:12.5px; line-height:1.6; color:#5c554b; }
-.plan-bill{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+.plan-kind{ display:grid; gap:8px; margin-top:14px; }
+.kind-opt{
+  position:relative; display:block; padding:10px 12px;
+  border:1px solid rgba(75,27,31,.22); border-radius:2px; background:#fffdf8; cursor:pointer;
+}
+.kind-opt input{ position:absolute; opacity:0; pointer-events:none; }
+.kind-opt.is-on{ border-color:var(--burgundy); background:rgba(75,27,31,.06); box-shadow:inset 0 0 0 1px var(--burgundy); }
+.kind-opt .kind-name{ display:block; font-size:12.5px; font-weight:700; color:#1b1714; }
+.kind-opt .kind-name em{ display:block; margin-top:3px; font-style:normal; font-weight:600; font-size:10.5px; line-height:1.5; color:var(--burgundy); }
+.plan-field.plan-seats{ margin-top:10px; }
+.plan-seats input.is-invalid{ border-color:#b23b3b; box-shadow:inset 0 0 0 1px #b23b3b; }
+.plan-seats-hint{ margin-top:5px; font-size:11px; line-height:1.55; color:#6d675d; }
+.plan-fx-note--modal{ text-align:left; margin-top:6px; color:#6d675d; }
+.plan-bill{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
 .bill-opt{
   position:relative; display:grid; gap:2px; padding:10px 10px;
   border:1px solid rgba(75,27,31,.22); border-radius:2px; background:#fffdf8; cursor:pointer;
@@ -1757,4 +1815,70 @@ a.brow:hover .brow-arrow{ transform:translateX(2px); }
   .dash-actions{ gap:6px; }
   .dash-actions .btn--sm{ padding:0 9px; font-size:12px; }
   .dash-actions .btn--install svg{ display:none; }
+}
+
+
+/* ---------- 공개 자료 (PDF 인앱 뷰어 · 외부 링크 구분) ---------------------- */
+.bsec-hint{
+  margin:-4px 0 8px; font-size:11px; line-height:1.55; color:var(--cb-muted);
+}
+.brow--pdf .brow-arrow{ font-size:16px; line-height:1; }
+.brow--ext .brow-meta{ color:var(--cb-muted); }
+
+.pdf-viewer{
+  position:fixed; inset:0; z-index:120;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(8,6,6,.88);
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+}
+.pdf-viewer-inner{
+  display:flex; flex-direction:column; width:100%; height:100dvh;
+  background:var(--ink-soft); border:1px solid var(--hair);
+}
+.pdf-viewer-bar{
+  flex:none; position:sticky; top:0; z-index:2;
+  display:flex; align-items:center; gap:6px;
+  padding:8px 10px; padding-top:calc(8px + env(safe-area-inset-top, 0px));
+  background:linear-gradient(180deg, rgba(42,13,16,.98) 0%, rgba(20,16,17,.96) 100%);
+  border-bottom:1px solid var(--hair);
+}
+.pdf-viewer-back{
+  flex:none; min-height:46px; padding:0 12px;
+  border:1px solid rgba(212,176,106,.7); border-radius:2px;
+  background:rgba(212,176,106,.16); color:var(--gold-bright);
+  font-size:14px; font-weight:700; letter-spacing:-0.01em; white-space:nowrap; cursor:pointer;
+}
+.pdf-viewer-back:hover, .pdf-viewer-back:active{ background:rgba(212,176,106,.28); }
+.pdf-viewer-title{
+  flex:1 1 40px; min-width:0; font-size:12px; font-weight:600; color:var(--text);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.pdf-viewer-acts{ flex:none; display:flex; gap:5px; }
+.pdf-viewer-btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:46px; padding:0 9px;
+  border:1px solid var(--hair); border-radius:2px; background:rgba(255,255,255,.04);
+  color:var(--gold-bright); font-size:11.5px; font-weight:600; white-space:nowrap;
+}
+.pdf-viewer-btn:hover, .pdf-viewer-btn:active{ border-color:rgba(212,176,106,.6); background:rgba(212,176,106,.12); }
+.pdf-viewer-note{
+  flex:none; padding:7px 12px; text-align:center;
+  font-size:11px; line-height:1.5; color:var(--muted);
+  background:rgba(255,255,255,.03); border-bottom:1px solid var(--hair-soft);
+}
+.pdf-viewer-note b{ color:var(--gold-bright); font-weight:600; }
+.pdf-viewer-frame{ flex:1 1 auto; min-height:0; background:#525659; }
+.pdf-viewer-frame iframe{ display:block; width:100%; height:100%; border:0; background:#fff; }
+body.pdf-open{ overflow:hidden; }
+@media (max-width:400px){
+  .pdf-viewer-back{ padding:0 12px; font-size:13px; }
+  .pdf-viewer-btn{ padding:0 6px; font-size:11px; }
+  .pdf-viewer-title{ font-size:11px; }
+}
+@media (min-width:760px){
+  .pdf-viewer{ padding:18px; }
+  .pdf-viewer-inner{
+    max-width:1040px; height:min(calc(100dvh - 36px), 1000px);
+    border-radius:4px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.5);
+  }
 }
